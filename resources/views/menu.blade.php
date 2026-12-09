@@ -3,11 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>Menu - PapaPriza</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('Images/flamingo_pizza.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    @vite('resources/js/app.js')
 
     <style>
         /* ORDER MODAL */
@@ -512,5 +514,6 @@ async function submitOrder(event) {
 }
     </script>
 
+    <div id="menu-assistant"></div>
 </body>
 </html>
