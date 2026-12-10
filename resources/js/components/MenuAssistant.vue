@@ -196,6 +196,13 @@ async function sendMessage(presetText = null, isRetry = false) {
     }
 }
 
+function handleFormSubmit(event) {
+    if (event?.isComposing) {
+        return;
+    }
+    sendMessage();
+}
+
 function retryLastMessage() {
     if (!lastFailedMessage.value || isLoading.value) {
         return;
@@ -308,7 +315,7 @@ onBeforeUnmount(() => {
                 <div ref="messagesEndRef" />
             </div>
 
-            <form class="ai-input-area" @submit.prevent="sendMessage()">
+            <form class="ai-input-area" @submit.prevent="handleFormSubmit">
                 <label for="papapriza-ai-input" class="sr-only-label">
                     Ask a question about the PapaPriza menu
                 </label>
@@ -465,15 +472,17 @@ onBeforeUnmount(() => {
 
 .ai-header-btn {
     background-color: #ffffff;
-    color: #6b3f4c;
+    color: #4a3038;
     border: 1px solid #f3d5df;
-    border-radius: 16px;
-    padding: 6px 10px;
-    min-height: 36px;
+    border-radius: 22px;
+    padding: 8px 12px;
+    min-height: 44px;
+    min-width: 44px;
     font-family: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    transition: background-color 0.2s ease;
 }
 
 .ai-header-btn:hover {
@@ -481,10 +490,11 @@ onBeforeUnmount(() => {
 }
 
 .ai-close-btn {
-    min-width: 36px;
-    font-size: 20px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 22px;
     line-height: 1;
-    padding: 4px 10px;
+    padding: 6px 10px;
 }
 
 .ai-header-btn:focus-visible,
@@ -568,12 +578,12 @@ onBeforeUnmount(() => {
 .ai-chip {
     background-color: #f3d5df;
     color: #4a3038;
-    border: 1px solid #d85b87;
-    border-radius: 18px;
-    padding: 8px 12px;
-    min-height: 36px;
+    border: 1px solid #a83f68;
+    border-radius: 22px;
+    padding: 10px 14px;
+    min-height: 44px;
     font-family: inherit;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     text-align: left;
@@ -618,14 +628,16 @@ onBeforeUnmount(() => {
     background-color: #8a1c13;
     color: #ffffff;
     border: none;
-    border-radius: 14px;
-    padding: 6px 12px;
-    min-height: 32px;
+    border-radius: 22px;
+    padding: 8px 14px;
+    min-height: 44px;
+    min-width: 44px;
     font-family: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     flex-shrink: 0;
+    transition: background-color 0.2s ease;
 }
 
 .ai-retry-btn:hover {
@@ -658,10 +670,10 @@ onBeforeUnmount(() => {
     min-width: 0;
     padding: 10px 12px;
     min-height: 44px;
-    border: 1px solid #d85b87;
+    border: 1px solid #b57b91;
     border-radius: 12px;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 16px;
     color: #4a3038;
     background-color: #ffffff;
 }
@@ -671,17 +683,19 @@ onBeforeUnmount(() => {
 }
 
 .ai-send-btn {
-    padding: 10px 16px;
+    padding: 10px 18px;
     min-height: 44px;
+    min-width: 44px;
     border: none;
     border-radius: 22px;
     background-color: #a83f68;
     color: #ffffff;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     cursor: pointer;
     flex-shrink: 0;
+    transition: background-color 0.2s ease;
 }
 
 .ai-send-btn:hover:not(:disabled) {
@@ -707,6 +721,20 @@ onBeforeUnmount(() => {
         max-width: none;
         height: 75vh;
         max-height: calc(100vh - 96px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ai-launcher,
+    .ai-header-btn,
+    .ai-chip,
+    .ai-retry-btn,
+    .ai-send-btn {
+        transition-duration: 0.001ms !important;
+    }
+
+    .ai-launcher:hover {
+        transform: none !important;
     }
 }
 
