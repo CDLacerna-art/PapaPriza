@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,120 +6,197 @@
     <title>Admin Login - PapaPriza</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('Images/flamingo_pizza.svg') }}">
-    
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
 
+    <style>
         body {
             margin: 0;
             min-height: 100vh;
             display: flex;
+            flex-direction: column;
+            background: #fff5f8;
+            color: #4a3038;
+        }
+
+        main.auth-page {
+            flex: 1;
+            display: flex;
             align-items: center;
             justify-content: center;
-            background: #fff5f8;
-            font-family: Arial, sans-serif;
-            color: #6b3f4c;
+            padding: 32px 16px;
         }
 
         .login-box {
-            width: 90%;
-            max-width: 400px;
-            background: white;
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
             padding: 32px;
-            border-radius: 16px;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+            border-radius: 18px;
+            box-shadow: 0 8px 25px rgba(107, 63, 76, 0.1);
+        }
+
+        .auth-back {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            color: #923153;
+            font-weight: 600;
+            text-decoration: none;
+            margin-bottom: 8px;
+        }
+
+        .auth-back:hover {
+            text-decoration: underline;
         }
 
         h1 {
             text-align: center;
+            font-family: 'Playfair Display', serif;
             color: #a83f68;
-            margin-top: 0;
+            margin: 0 0 6px;
+            font-size: 32px;
         }
 
-        p {
+        .auth-subtitle {
             text-align: center;
-            color: #806671;
+            color: #6b3f4c;
+            margin: 0 0 20px;
+            font-weight: 500;
         }
 
         label {
             display: block;
-            margin-top: 18px;
+            margin-top: 16px;
             margin-bottom: 6px;
+            font-weight: 600;
+            color: #4a3038;
         }
 
         input {
             width: 100%;
-            padding: 12px;
-            border: 1px solid #e5cbd5;
-            border-radius: 8px;
+            padding: 12px 14px;
+            min-height: 46px;
+            border: 1px solid #b57b91;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 16px;
+            color: #4a3038;
+            background: #ffffff;
         }
 
-        button {
+        input[aria-invalid="true"] {
+            border: 2px solid #b42318;
+        }
+
+        .submit-btn {
             width: 100%;
             margin-top: 24px;
-            padding: 12px;
+            padding: 13px 20px;
+            min-height: 48px;
             border: none;
-            border-radius: 8px;
+            border-radius: 25px;
             background: #a83f68;
-            color: white;
+            color: #ffffff;
+            font-family: 'Poppins', sans-serif;
             font-size: 16px;
+            font-weight: 600;
             cursor: pointer;
+            transition: background-color 0.2s ease;
         }
 
-        .error {
-            color: #b42318;
-            font-size: 14px;
-            margin-top: 12px;
+        .submit-btn:hover {
+            background: #8f3257;
         }
+
         .auth-logo {
             display: block;
-            margin: 0 auto 16px;
-            width: 90px;
-            height: 90px;
+            margin: 0 auto 14px;
+            width: 84px;
+            height: 84px;
             object-fit: contain;
+        }
+
+        .login-box .field-error {
+            margin: 6px 0 0;
         }
     </style>
 </head>
 <body>
-    <div class="login-box">
-        <img class="auth-logo" src="{{ asset('Images/flamingo_pizza.svg') }}" alt="PapaPriza logo">
-        <h1>PapaPriza</h1>
-        <p>Admin Login</p>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 
-        @if ($errors->any())
-            <div class="error">
-                @foreach ($errors->all() as $error)
-                    <p>{{ $error }}</p>
-                @endforeach
-            </div>
-        @endif
+    <main id="main-content" class="auth-page" tabindex="-1">
+        <div class="login-box">
+            <a class="auth-back" href="{{ url('/') }}">← Back to Home</a>
 
-        <form method="POST" action="{{ route('admin.login.submit') }}">
-            @csrf
+            <img class="auth-logo" src="{{ asset('Images/flamingo_pizza.svg') }}" alt="PapaPriza logo">
+            <h1>PapaPriza</h1>
+            <p class="auth-subtitle">Admin Login</p>
 
-            <label for="email">Admin Email</label>
-            <input
-                type="email"
-                id="email"
-                name="email"
-                value="{{ old('email') }}"
-                required
-                autocomplete="username"
-            >
+            @if ($errors->any())
+                <div class="status-banner status-banner--error" role="alert" aria-live="assertive">
+                    <span aria-hidden="true">⚠</span>
+                    <div>
+                        @foreach ($errors->all() as $error)
+                            <div>{{ $error }}</div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
-            <label for="password">Password</label>
-            <input
-                type="password"
-                id="password"
-                name="password"
-                required
-                autocomplete="current-password"
-            >
+            <p class="form-required-note">
+                <span class="required-mark" aria-hidden="true">*</span> indicates a required field.
+            </p>
 
-            <button type="submit">Log In</button>
-        </form>
-    </div>
+            <form method="POST" action="{{ route('admin.login.submit') }}">
+                @csrf
+
+                <label for="email">
+                    Admin Email <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="{{ old('email') }}"
+                    required
+                    autocomplete="username"
+                    @error('email') aria-invalid="true" aria-describedby="error-email" @enderror
+                >
+                @error('email')
+                    <p id="error-email" class="field-error">
+                        <span aria-hidden="true">⚠</span>
+                        <span>{{ $message }}</span>
+                    </p>
+                @enderror
+
+                <label for="password">
+                    Password <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    required
+                    autocomplete="current-password"
+                    @error('password') aria-invalid="true" aria-describedby="error-password" @enderror
+                >
+                @error('password')
+                    <p id="error-password" class="field-error">
+                        <span aria-hidden="true">⚠</span>
+                        <span>{{ $message }}</span>
+                    </p>
+                @enderror
+
+                <button class="submit-btn" type="submit">Log In</button>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        const firstInvalid = document.querySelector('[aria-invalid="true"]');
+        if (firstInvalid) {
+            firstInvalid.focus();
+        }
+    </script>
 </body>
 </html>
