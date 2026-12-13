@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Review the PapaPriza administrator activity log.">
     <title>Activity Logs - PapaPriza Admin</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('Images/flamingo_pizza.svg') }}">
@@ -15,7 +16,7 @@
             padding: 32px 20px;
             background: #fff5f8;
             color: #4a3038;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 16px;
             line-height: 1.6;
         }
@@ -45,7 +46,7 @@
 
         h1 {
             color: #a83f68;
-            font-family: 'Playfair Display', serif;
+            font-family: Georgia, "Times New Roman", serif;
             font-size: clamp(1.75rem, 3.2vw, 2.25rem);
             margin: 8px 0 0;
         }
@@ -98,7 +99,7 @@
             border-radius: 10px;
             background: #ffffff;
             color: #4a3038;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 15px;
         }
 
@@ -111,7 +112,7 @@
             border-radius: 25px;
             background: #a83f68;
             color: #ffffff;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-weight: 600;
             font-size: 14px;
             cursor: pointer;
@@ -148,6 +149,27 @@
             width: 100%;
             border-collapse: collapse;
             min-width: 980px;
+        }
+
+        @media (max-width: 768px) {
+            .admin-logs-table th,
+            .admin-logs-table td {
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+
+            .admin-logs-table th:first-child,
+            .admin-logs-table td:first-child {
+                position: sticky;
+                left: 0;
+                z-index: 1;
+                background: #ffffff;
+            }
+
+            .admin-logs-table th:first-child {
+                background: #fce7ef;
+                z-index: 2;
+            }
         }
 
         th,
@@ -294,8 +316,9 @@
                 </form>
             </search>
 
-            <section class="table-wrapper" aria-label="Activity Log Entries">
-                <table>
+            <section class="table-wrapper" aria-label="Activity Log Entries" aria-describedby="activity-table-scroll-hint">
+                <p class="table-scroll-hint" id="activity-table-scroll-hint">On smaller screens, scroll horizontally to review the complete activity details.</p>
+                <table class="admin-logs-table">
                     <caption class="visually-hidden">System activity logs and audit trail</caption>
                     <thead>
                         <tr>

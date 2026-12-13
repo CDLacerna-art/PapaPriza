@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Create a PapaPriza user account as an administrator.">
     <title>Create User - PapaPriza Admin</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('Images/flamingo_pizza.svg') }}">
@@ -15,7 +16,7 @@
             padding: 32px 20px;
             background: #fff5f8;
             color: #4a3038;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 16px;
             line-height: 1.6;
         }
@@ -44,7 +45,7 @@
 
         h1 {
             color: #a83f68;
-            font-family: 'Playfair Display', serif;
+            font-family: Georgia, "Times New Roman", serif;
             font-size: clamp(1.75rem, 3.2vw, 2.15rem);
             margin: 8px 0 0;
         }
@@ -90,7 +91,7 @@
             border-radius: 10px;
             background: #ffffff;
             color: #4a3038;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 16px;
         }
 
@@ -120,7 +121,7 @@
             border-radius: 25px;
             background: #a83f68;
             color: #ffffff;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-weight: 600;
             font-size: 15px;
             cursor: pointer;

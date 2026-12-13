@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class CustomerOrderController extends Controller
@@ -18,6 +21,44 @@ class CustomerOrderController extends Controller
             ->get();
 
         return view('customer.orders', compact('orders'));
+    }
+
+    /**
+     * Return status and active-queue position data for the authenticated customer's orders.
+     */
+    public function statusSnapshot(): JsonResponse
+    {
+        $userId = Auth::id();
+        $orders = Auth::user()->orders()->get(['id', 'status']);
+
+        $positionQuery = DB::table('orders as earlier_orders')
+            ->selectRaw('COUNT(*)')
+            ->whereIn('earlier_orders.status', Order::ACTIVE_STATUSES)
+            ->whereNull('earlier_orders.deleted_at')
+            ->where(function (Builder $query): void {
+                $query->whereColumn('earlier_orders.created_at', '<', 'orders.created_at')
+                    ->orWhere(function (Builder $sameTimestamp): void {
+                        $sameTimestamp->whereColumn('earlier_orders.created_at', '=', 'orders.created_at')
+                            ->whereColumn('earlier_orders.id', '<=', 'orders.id');
+                    });
+            });
+
+        $positions = Order::query()
+            ->where('user_id', $userId)
+            ->whereIn('status', Order::ACTIVE_STATUSES)
+            ->select(['id'])
+            ->selectSub($positionQuery, 'queue_position')
+            ->pluck('queue_position', 'id');
+
+        return response()->json([
+            'orders' => $orders->map(static fn (Order $order): array => [
+                'id' => $order->id,
+                'status' => $order->status,
+                'queue_position' => $positions->has($order->id)
+                    ? (int) $positions->get($order->id)
+                    : null,
+            ])->values(),
+        ]);
     }
 
      // Cancel a customer's order

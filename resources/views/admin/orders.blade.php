@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manage PapaPriza orders and review order, daily sales, and product reports.">
     <title>Admin Orders &amp; Reports - PapaPriza</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('Images/flamingo_pizza.svg') }}">
@@ -15,7 +16,7 @@
             padding: 32px 20px;
             background: #fff5f8;
             color: #4a3038;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 16px;
             line-height: 1.6;
         }
@@ -51,13 +52,13 @@
         }
 
         h1 {
-            font-family: 'Playfair Display', serif;
+            font-family: Georgia, "Times New Roman", serif;
             font-size: clamp(1.75rem, 3.2vw, 2.25rem);
             margin: 8px 0 0;
         }
 
         h2 {
-            font-family: 'Playfair Display', serif;
+            font-family: Georgia, "Times New Roman", serif;
             font-size: 26px;
             margin-top: 0;
             margin-bottom: 14px;
@@ -132,6 +133,45 @@
 
         .table-wrapper {
             overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .pagination-links {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 20px;
+            color: #4a3038;
+        }
+
+        .pagination-links a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 8px 14px;
+            border: 1px solid #923153;
+            border-radius: 10px;
+            color: #6b203f;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .pagination-links a:hover {
+            background: #fce7ef;
+        }
+
+        .status-readonly {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 8px 14px;
+            border: 1px solid #d7c3ca;
+            border-radius: 10px;
+            background: #f8f2f4;
+            color: #4a3038;
+            font-weight: 600;
         }
 
         table {
@@ -171,7 +211,7 @@
             border-radius: 10px;
             background: #ffffff;
             color: #4a3038;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 15px;
         }
 
@@ -205,7 +245,7 @@
             border-radius: 25px;
             background: #a83f68;
             color: #ffffff;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 14px;
             font-weight: 600;
             cursor: pointer;
@@ -318,7 +358,7 @@
             font-weight: 700;
             color: #a83f68;
             margin: 0;
-            font-family: 'Playfair Display', serif;
+            font-family: Georgia, "Times New Roman", serif;
         }
 
         .report-note {
@@ -486,6 +526,39 @@
             .reports-tables-grid {
                 grid-template-columns: 1fr;
             }
+
+            .admin-orders-table th,
+            .admin-orders-table td {
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+
+            .admin-orders-table th:first-child,
+            .admin-orders-table td:first-child {
+                position: sticky;
+                left: 0;
+                z-index: 1;
+                background: #ffffff;
+            }
+
+            .admin-orders-table th:first-child {
+                background: #fce7ef;
+                z-index: 2;
+            }
+
+            .admin-orders-table th:last-child,
+            .admin-orders-table td:last-child {
+                position: sticky;
+                right: 0;
+                z-index: 1;
+                background: #ffffff;
+                box-shadow: -6px 0 8px rgba(74, 48, 56, 0.08);
+            }
+
+            .admin-orders-table th:last-child {
+                background: #fce7ef;
+                z-index: 2;
+            }
         }
     </style>
 </head>
@@ -538,16 +611,18 @@
             @endif
 
             <section class="order-summary" aria-label="Order Totals">
-                <h2>Total Orders: {{ $orders->count() }}</h2>
+                <h2>Total Orders: {{ number_format($reports['total_orders']) }}</h2>
                 <p>
                     Pending Orders:
-                    {{ $orders->where('status', 'Pending')->count() }}
+                    {{ number_format($pendingOrders) }}
                 </p>
+                <p>Showing {{ $orders->firstItem() ?? 0 }}–{{ $orders->lastItem() ?? 0 }} of {{ number_format($orders->total()) }} filtered orders</p>
             </section>
 
             <!-- ORDERS MANAGEMENT TABLE -->
-            <section class="table-wrapper" aria-label="Incoming Orders">
-                <table>
+            <section class="table-wrapper" aria-label="Incoming Orders" aria-describedby="orders-table-scroll-hint">
+                <p class="table-scroll-hint" id="orders-table-scroll-hint">On smaller screens, scroll horizontally to view order details. Actions stay visible at the right.</p>
+                <table class="admin-orders-table">
                     <caption class="visually-hidden">Customer pizza orders management table</caption>
                     <thead>
                         <tr>
@@ -589,16 +664,22 @@
                                         <label for="status-{{ $order->id }}" class="visually-hidden">
                                             Order #{{ $order->id }} status
                                         </label>
-                                        <select id="status-{{ $order->id }}" name="status">
-                                            <option value="Pending" {{ $order->status === 'Pending' ? 'selected' : '' }}>Pending</option>
-                                            <option value="Preparing" {{ $order->status === 'Preparing' ? 'selected' : '' }}>Preparing</option>
-                                            <option value="Cooking" {{ $order->status === 'Cooking' ? 'selected' : '' }}>Cooking</option>
-                                            <option value="Delivery" {{ $order->status === 'Delivery' ? 'selected' : '' }}>Delivery</option>
-                                            <option value="Completed" {{ $order->status === 'Completed' ? 'selected' : '' }}>Completed</option>
-                                            <option value="Cancelled" {{ $order->status === 'Cancelled' ? 'selected' : '' }}>Cancelled</option>
-                                        </select>
-
-                                        <button type="submit">Save Status</button>
+                                        @php
+                                            $availableStatuses = array_merge(
+                                                [$order->status],
+                                                \App\Models\Order::ADMIN_STATUS_TRANSITIONS[$order->status] ?? []
+                                            );
+                                        @endphp
+                                        @if (count($availableStatuses) > 1)
+                                            <select id="status-{{ $order->id }}" name="status">
+                                                @foreach ($availableStatuses as $availableStatus)
+                                                    <option value="{{ $availableStatus }}" {{ $order->status === $availableStatus ? 'selected' : '' }}>{{ $availableStatus }}</option>
+                                                @endforeach
+                                            </select>
+                                            <button type="submit">Save Status</button>
+                                        @else
+                                            <span class="status-readonly">{{ $order->status }}</span>
+                                        @endif
                                     </form>
                                 @endif
                             </td>
@@ -620,6 +701,21 @@
                         @endforelse
                     </tbody>
                 </table>
+                @if ($orders->hasPages())
+                    <nav class="pagination-links" aria-label="Order list pages">
+                        @if ($orders->previousPageUrl())
+                            <a href="{{ $orders->previousPageUrl() }}">Previous orders</a>
+                        @else
+                            <span></span>
+                        @endif
+                        <span>Page {{ $orders->currentPage() }} of {{ $orders->lastPage() }}</span>
+                        @if ($orders->nextPageUrl())
+                            <a href="{{ $orders->nextPageUrl() }}">Next orders</a>
+                        @else
+                            <span></span>
+                        @endif
+                    </nav>
+                @endif
             </section>
 
             <!-- READ-ONLY REPORTS MODULE -->
@@ -627,7 +723,7 @@
                 <div class="reports-header">
                     <div>
                         <h2 id="reports-heading">Reports</h2>
-                        <p class="reports-subtitle">Business metrics, daily sales performance, and top selling items.</p>
+                        <p class="reports-subtitle">Business metrics, daily sales performance, and most ordered items.</p>
                     </div>
                     <button type="button" class="btn-link btn-print" onclick="window.print()">
                         <span aria-hidden="true">🖨️</span>&nbsp;Print Report
@@ -714,14 +810,14 @@
 
                     <!-- Top 5 Items Table -->
                     <div class="report-table-box">
-                        <h3>Top Items (Top 5)</h3>
+                        <h3>Most Ordered Items (Top 5)</h3>
                         <table>
-                            <caption class="visually-hidden">Top 5 best-selling pizzas</caption>
+                            <caption class="visually-hidden">Top five pizzas by non-deleted order count, including cancelled orders; sales excludes cancelled orders</caption>
                             <thead>
                                 <tr>
                                     <th scope="col">Pizza</th>
-                                    <th scope="col">Orders</th>
-                                    <th scope="col">Sales</th>
+                                    <th scope="col">Orders, including cancelled</th>
+                                    <th scope="col">Sales, excluding cancelled</th>
                                 </tr>
                             </thead>
                             <tbody>

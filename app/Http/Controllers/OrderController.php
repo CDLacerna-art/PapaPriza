@@ -17,23 +17,25 @@ class OrderController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'address' => 'required|string|max:1000',
-            'pizza_name' => 'required|string',
+            'pizza_name' => 'required|string|max:100',
             'message' => 'nullable|string|max:2000',
         ]);
 
-         // Set the price of each pizza
-        $prices = [
-            'Creamy Spinach Pizza' => 299,
-            'All Meat Pizza' => 349,
-            'Garlic Shrimp' => 379,
-        ];
-
         $pizzaName = $request->input('pizza_name');
+        $product = collect(config('menu.items', []))->firstWhere('name', $pizzaName);
 
-        // Check if the selected pizza is valid
-        if (!array_key_exists($pizzaName, $prices)) {
+        if (! is_array($product) || ($product['orderable'] ?? false) !== true || ! is_numeric($product['price'] ?? null) || (float) $product['price'] <= 0) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'This menu item is not currently available to order.',
+                    'errors' => [
+                        'pizza_name' => ['This menu item is not currently available to order.'],
+                    ],
+                ], 422);
+            }
+
             return back()->withErrors([
-                'pizza_name' => 'Please select a valid pizza.',
+                'pizza_name' => 'This menu item is not currently available to order.',
             ]);
         }
 
@@ -44,7 +46,7 @@ class OrderController extends Controller
             'email' => $request->input('email'),
             'address' => $request->input('address'),
             'pizza_name' => $pizzaName,
-            'pizza_price' => $prices[$pizzaName],
+            'pizza_price' => $product['price'],
             'message' => $request->input('message'),
             'status' => 'Pending',
         ]);

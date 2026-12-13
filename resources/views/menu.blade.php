@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Explore PapaPriza's pizza and beverage menu, available prices, and ordering options.">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>Menu - PapaPriza</title>
@@ -42,7 +43,7 @@
         .order-modal-content h2 {
             margin-top: 0;
             margin-bottom: 10px;
-            font-family: 'Playfair Display', serif;
+            font-family: Georgia, "Times New Roman", serif;
             font-size: 34px;
             color: #a83f68;
             text-align: center;
@@ -99,7 +100,7 @@
             margin-bottom: 16px;
             border: 1px solid #b57b91;
             border-radius: 10px;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 16px;
             color: #4a3038;
             background-color: #ffffff;
@@ -124,7 +125,7 @@
             background-color: #a83f68;
             color: #ffffff;
             border-radius: 30px;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 16px;
             font-weight: 600;
             transition: background-color 0.2s ease;
@@ -191,8 +192,18 @@
         <!-- MENU HEADER -->
         <section class="title">
             <h1>Our Menu</h1>
-            <p>Choose your favorite PapaPriza pizza.</p>
+            <p>Explore PapaPriza pizzas and beverages.</p>
         </section>
+
+        @php
+            $menuCategories = collect(config('menu.items', []))->groupBy('category');
+        @endphp
+
+        <nav class="menu-category-nav" aria-label="Menu categories">
+            @foreach ($menuCategories as $category => $products)
+                <a href="#menu-category-{{ \Illuminate\Support\Str::slug($category) }}">{{ $category }}</a>
+            @endforeach
+        </nav>
 
         <!-- INLINE ORDER FEEDBACK BANNER (replaces alert() on success) -->
         <div class="menu-status-container">
@@ -208,97 +219,67 @@
         </div>
 
         <!-- MENU -->
-        <section class="menu" aria-label="Pizza Menu">
-            <!-- Creamy Spinach Pizza -->
-            <article class="food">
-                <div>
-                    <div class="food-image">
-                        <img
-                            src="{{ asset('Images/creamy-spinach.jpg') }}"
-                            alt="Creamy Spinach Pizza topped with fresh spinach leaves and melted cheese"
-                        >
-                    </div>
+        @foreach ($menuCategories as $category => $products)
+            <section class="menu-category-section" aria-labelledby="menu-category-{{ \Illuminate\Support\Str::slug($category) }}">
+                <h2 class="menu-category-heading" id="menu-category-{{ \Illuminate\Support\Str::slug($category) }}">{{ $category }}</h2>
+                <div class="menu" aria-label="{{ $category }} menu">
+                    @foreach ($products as $product)
+                        <article class="food">
+                            <div>
+                                @if (isset($product['image']))
+                                    <div class="food-image {{ $product['category'] === 'Beverages' ? 'food-image--contain' : '' }}">
+                                        <picture>
+                                            @if (! empty($product['image']['webp']))
+                                                <source type="image/webp" srcset="{{ collect($product['image']['webp'])->map(fn ($source) => asset(explode(' ', $source)[0]).' '.explode(' ', $source)[1])->implode(', ') }}" sizes="{{ $product['image']['sizes'] }}">
+                                            @endif
+                                            <img
+                                                src="{{ asset($product['image']['src']) }}"
+                                                @if (! empty($product['image']['jpeg']))
+                                                    srcset="{{ collect($product['image']['jpeg'])->map(fn ($source) => asset(explode(' ', $source)[0]).' '.explode(' ', $source)[1])->implode(', ') }}"
+                                                @endif
+                                                sizes="{{ $product['image']['sizes'] }}"
+                                                width="{{ $product['image']['width'] }}"
+                                                height="{{ $product['image']['height'] }}"
+                                                loading="lazy"
+                                                decoding="async"
+                                                data-product-image
+                                                alt="{{ $product['image']['alt'] }}"
+                                            >
+                                        </picture>
+                                        @if (! empty($product['image']['fallbackIcon']))
+                                            <span class="food-image-fallback" aria-hidden="true">{{ $product['image']['fallbackIcon'] }}</span>
+                                        @endif
+                                    </div>
+                                @else
+                                    <div class="food-image beverage-illustration" aria-hidden="true">{{ $product['icon'] }}</div>
+                                @endif
 
-                    <h2>Creamy Spinach Pizza</h2>
+                                <h2>{{ $product['name'] }}</h2>
+                                <p>{{ $product['description'] }}</p>
+                            </div>
 
-                    <p>
-                        A delicious creamy pizza topped with fresh spinach and cheese.
-                    </p>
+                            <div>
+                                @if (is_numeric($product['price'] ?? null))
+                                    @php($price = (float) $product['price'])
+                                    <p class="price">{{ config('menu.currency') }}{{ number_format($price, floor($price) === $price ? 0 : 2) }}</p>
+                                @endif
+
+                                @if (($product['orderable'] ?? false) === true && is_numeric($product['price'] ?? null) && (float) $product['price'] > 0)
+                                    <button
+                                        class="button"
+                                        type="button"
+                                        data-order-product="{{ $product['name'] }}"
+                                        data-order-price="{{ config('menu.currency').number_format((float) $product['price'], floor((float) $product['price']) === (float) $product['price'] ? 0 : 2) }}"
+                                    >
+                                        Order Now
+                                    </button>
+                                @endif
+                            </div>
+                        </article>
+                    @endforeach
                 </div>
-
-                <div>
-                    <p class="price">₱299</p>
-
-                    <button
-                        class="button"
-                        type="button"
-                        onclick="openOrderModal('Creamy Spinach Pizza', '₱299', this)"
-                    >
-                        Order Now
-                    </button>
-                </div>
-            </article>
-
-            <!-- All Meat Pizza -->
-            <article class="food">
-                <div>
-                    <div class="food-image">
-                        <img
-                            src="{{ asset('Images/all-meat.jpg') }}"
-                            alt="All Meat Pizza loaded with savory meats and melted cheese"
-                        >
-                    </div>
-
-                    <h2>All Meat Pizza</h2>
-
-                    <p>
-                        A tasty pizza loaded with different kinds of savory meat.
-                    </p>
-                </div>
-
-                <div>
-                    <p class="price">₱349</p>
-
-                    <button
-                        class="button"
-                        type="button"
-                        onclick="openOrderModal('All Meat Pizza', '₱349', this)"
-                    >
-                        Order Now
-                    </button>
-                </div>
-            </article>
-
-            <!-- Garlic Shrimp -->
-            <article class="food">
-                <div>
-                    <div class="food-image">
-                        <img
-                            src="{{ asset('Images/garlic-shrimp.jpg') }}"
-                            alt="Garlic Shrimp pizza topped with roasted garlic shrimp and cheese"
-                        >
-                    </div>
-
-                    <h2>Garlic Shrimp</h2>
-
-                    <p>
-                        A flavorful pizza topped with garlic shrimp and melted cheese.
-                    </p>
-                </div>
-
-                <div>
-                    <p class="price">₱379</p>
-
-                    <button
-                        class="button"
-                        type="button"
-                        onclick="openOrderModal('Garlic Shrimp', '₱379', this)"
-                    >
-                        Order Now
-                    </button>
-                </div>
-            </article>
-        </section>
+            </section>
+        @endforeach
     </main>
 
     <!-- ORDER MODAL -->
@@ -321,10 +302,10 @@
                 &times;
             </button>
 
-            <h2 id="orderModalTitle">Order Pizza</h2>
+            <h2 id="orderModalTitle">Place an Order</h2>
 
             <p class="selected-pizza">
-                Selected Pizza:
+                Selected Item:
                 <strong id="selectedPizza">Pizza</strong>
                 -
                 <strong id="selectedPrice">₱0</strong>
@@ -423,6 +404,18 @@
     <script>
         let lastOrderTrigger = null;
         let orderSubmitting = false;
+
+        document.querySelectorAll('[data-order-product]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                openOrderModal(button.dataset.orderProduct, button.dataset.orderPrice, button);
+            });
+        });
+
+        document.querySelectorAll('[data-product-image]').forEach(function (image) {
+            image.addEventListener('error', function () {
+                image.closest('.food-image')?.classList.add('image-failed');
+            }, { once: true });
+        });
 
         function setBackgroundInert(isInert) {
             const selectors = ['.site-header', '#main-content', '.site-footer', '#menu-assistant'];

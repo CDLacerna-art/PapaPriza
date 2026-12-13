@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manage PapaPriza customer and administrator accounts.">
     <title>User Management - PapaPriza Admin</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('Images/flamingo_pizza.svg') }}">
@@ -15,7 +16,7 @@
             padding: 32px 20px;
             background: #fff5f8;
             color: #4a3038;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 16px;
             line-height: 1.6;
         }
@@ -45,7 +46,7 @@
 
         h1 {
             color: #a83f68;
-            font-family: 'Playfair Display', serif;
+            font-family: Georgia, "Times New Roman", serif;
             font-size: clamp(1.75rem, 3.2vw, 2.25rem);
             margin: 8px 0 0;
         }
@@ -92,7 +93,7 @@
             border-radius: 10px;
             background: #ffffff;
             color: #4a3038;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 16px;
             min-width: 240px;
             max-width: 100%;
@@ -107,7 +108,7 @@
             border-radius: 25px;
             background: #a83f68;
             color: #ffffff;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-weight: 600;
             font-size: 14px;
             cursor: pointer;
@@ -192,6 +193,41 @@
 
         .table-wrapper {
             overflow-x: auto;
+        }
+
+        @media (max-width: 768px) {
+            .admin-users-table th,
+            .admin-users-table td {
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+
+            .admin-users-table th:first-child,
+            .admin-users-table td:first-child {
+                position: sticky;
+                left: 0;
+                z-index: 1;
+                background: #ffffff;
+            }
+
+            .admin-users-table th:first-child {
+                background: #fce7ef;
+                z-index: 2;
+            }
+
+            .admin-users-table th:last-child,
+            .admin-users-table td:last-child {
+                position: sticky;
+                right: 0;
+                z-index: 1;
+                background: #ffffff;
+                box-shadow: -6px 0 8px rgba(74, 48, 56, 0.08);
+            }
+
+            .admin-users-table th:last-child {
+                background: #fce7ef;
+                z-index: 2;
+            }
         }
 
         table {
@@ -330,8 +366,9 @@
                 </a>
             </div>
 
-            <section class="table-wrapper" aria-label="Registered Users">
-                <table>
+            <section class="table-wrapper" aria-label="Registered Users" aria-describedby="users-table-scroll-hint">
+                <p class="table-scroll-hint" id="users-table-scroll-hint">On smaller screens, scroll horizontally to review account details and reach the row actions.</p>
+                <table class="admin-users-table">
                     <caption class="visually-hidden">Registered PapaPriza user accounts</caption>
                     <thead>
                         <tr>

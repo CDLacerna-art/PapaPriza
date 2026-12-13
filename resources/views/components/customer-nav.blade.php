@@ -2,7 +2,7 @@
     <nav class="site-nav" aria-label="Primary">
         <div class="nav-top-row">
             <a class="brand" href="{{ url('/') }}">
-                <img class="nav-logo" src="{{ asset('Images/flamingo_pizza.svg') }}" alt="PapaPriza home">
+                <img class="nav-logo" src="{{ asset('Images/flamingo_pizza.svg') }}" alt="PapaPriza home" width="58" height="58">
                 <span>PAPAPRIZA</span>
             </a>
 
@@ -24,34 +24,38 @@
         </div>
 
         <div class="nav-links" id="primary-nav-links">
-            <a href="{{ url('/') }}" @if(request()->is('/')) aria-current="page" @endif>Home</a>
-            <a href="{{ url('/menu') }}" @if(request()->is('menu')) aria-current="page" @endif>Menu</a>
-            <a href="{{ url('/contact') }}" @if(request()->is('contact')) aria-current="page" @endif>Contact</a>
+            <div class="nav-primary-links" aria-label="Main pages">
+                <a href="{{ url('/') }}" @if(request()->is('/')) aria-current="page" @endif>Home</a>
+                <a href="{{ url('/menu') }}" @if(request()->is('menu')) aria-current="page" @endif>Menu</a>
+                <a href="{{ url('/contact') }}" @if(request()->is('contact')) aria-current="page" @endif>Contact</a>
+            </div>
 
-            @auth
-                @if (strtolower((string) Auth::user()->email) === strtolower((string) config('app.admin_email')))
-                    <span class="nav-user-status" title="Signed in as Administrator">
-                        <span aria-hidden="true">👤</span> Admin: {{ Auth::user()->name }}
-                    </span>
-                    <a href="{{ route('admin.orders') }}" class="nav-admin-link">Admin Panel</a>
-                    <form action="{{ route('admin.logout') }}" method="POST" class="nav-logout-form">
-                        @csrf
-                        <button type="submit">Admin Logout</button>
-                    </form>
+            <div class="nav-account-actions" aria-label="Account actions">
+                @auth
+                    @if (strtolower((string) Auth::user()->email) === strtolower((string) config('app.admin_email')))
+                        <span class="nav-user-status" title="Signed in as Administrator">
+                            <span aria-hidden="true">👤</span> Admin: {{ Auth::user()->name }}
+                        </span>
+                        <a href="{{ route('admin.orders') }}" class="nav-admin-link">Admin Panel</a>
+                        <form action="{{ route('admin.logout') }}" method="POST" class="nav-logout-form">
+                            @csrf
+                            <button type="submit">Admin Logout</button>
+                        </form>
+                    @else
+                        <span class="nav-user-status" title="Signed in customer">
+                            <span aria-hidden="true">👤</span> {{ Auth::user()->name }}
+                        </span>
+                        <a href="{{ route('customer.orders') }}" @if(request()->routeIs('customer.orders')) aria-current="page" @endif>My Orders</a>
+                        <form action="{{ route('customer.logout') }}" method="POST" class="nav-logout-form">
+                            @csrf
+                            <button type="submit">Logout</button>
+                        </form>
+                    @endif
                 @else
-                    <span class="nav-user-status" title="Signed in customer">
-                        <span aria-hidden="true">👤</span> {{ Auth::user()->name }}
-                    </span>
-                    <a href="{{ route('customer.orders') }}" @if(request()->routeIs('customer.orders')) aria-current="page" @endif>My Orders</a>
-                    <form action="{{ route('customer.logout') }}" method="POST" class="nav-logout-form">
-                        @csrf
-                        <button type="submit">Logout</button>
-                    </form>
-                @endif
-            @else
-                <a href="{{ route('customer.login') }}" @if(request()->routeIs('customer.login')) aria-current="page" @endif>Customer Login</a>
-                <a href="{{ route('customer.register') }}" @if(request()->routeIs('customer.register')) aria-current="page" @endif>Create Account</a>
-            @endauth
+                    <a href="{{ route('customer.login') }}" @if(request()->routeIs('customer.login')) aria-current="page" @endif>Customer Login</a>
+                    <a href="{{ route('customer.register') }}" @if(request()->routeIs('customer.register')) aria-current="page" @endif>Create Account</a>
+                @endauth
+            </div>
         </div>
     </nav>
 </header>

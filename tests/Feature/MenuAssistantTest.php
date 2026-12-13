@@ -7,6 +7,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Tests\TestCase;
 
 class MenuAssistantTest extends TestCase
@@ -71,9 +73,14 @@ class MenuAssistantTest extends TestCase
                 && str_contains($encoded, 'Creamy Spinach Pizza')
                 && str_contains($encoded, 'All Meat Pizza')
                 && str_contains($encoded, 'Garlic Shrimp')
+                && str_contains($encoded, 'Bottled Water (₱15)')
+                && str_contains($encoded, 'Juice (₱20)')
+                && str_contains($encoded, 'Soft Drinks (₱25)')
                 && ! str_contains($encoded, 'Secret Customer Name')
                 && ! str_contains($encoded, 'secret.customer@example.com');
         });
+
+        Http::assertSentCount(1);
     }
 
     /**
@@ -99,24 +106,180 @@ class MenuAssistantTest extends TestCase
     }
 
     /**
-     * Test that Gemini API errors, exceptions, or missing keys return HTTP 503 with a friendly message.
+     * Test that a quota rejection falls through to the next configured model.
      */
-    public function test_api_failure_returns_friendly_503_message(): void
+    public function test_quota_rejection_falls_back_to_the_next_model(): void
     {
-        Http::fake([
-            'https://generativelanguage.googleapis.com/*' => Http::response([
-                'error' => ['message' => 'Quota exceeded'],
-            ], 429),
-        ]);
+        Log::spy();
+        $requestedModels = [];
+        Http::fake(function ($request) use (&$requestedModels) {
+            preg_match('~/models/([^:]+):generateContent$~', $request->url(), $matches);
+            $requestedModels[] = $matches[1] ?? '';
+
+            return count($requestedModels) === 1
+                ? Http::response(['error' => ['message' => 'Quota exceeded']], 429)
+                : Http::response([
+                    'candidates' => [[
+                        'content' => ['parts' => [['text' => 'Fallback reply.']]],
+                    ]],
+                ], 200);
+        });
 
         $response = $this->postJson(route('assistant.ask'), [
             'message' => "What's on the menu?",
         ]);
 
+        $response->assertOk()->assertJson(['reply' => 'Fallback reply.']);
+        $this->assertSame(['gemini-3.8-flash', 'gemini-3.5-flash-lite'], $requestedModels);
+
+        $this->assertFailureLogged('provider_quota');
+    }
+
+    public function test_all_models_failing_returns_a_friendly_quota_message(): void
+    {
+        Log::spy();
+        $requestedModels = [];
+        Http::fake(function ($request) use (&$requestedModels) {
+            preg_match('~/models/([^:]+):generateContent$~', $request->url(), $matches);
+            $requestedModels[] = $matches[1] ?? '';
+
+            return Http::response(['error' => ['message' => 'Quota exceeded']], 429);
+        });
+
+        $response = $this->postJson(route('assistant.ask'), [
+            'message' => 'What is on the menu?',
+        ]);
+
+        $response->assertStatus(503)
+            ->assertJson([
+                'message' => 'The assistant has reached a request limit. Please try again later.',
+            ]);
+        $this->assertSame([
+            'gemini-3.8-flash',
+            'gemini-3.5-flash-lite',
+            'gemini-3.1-flash-lite',
+            'gemini-2.5-flash-lite',
+            'gemini-3.6-flash',
+            'gemini-4-hydrogen',
+            'gemini-3-flash-preview',
+        ], $requestedModels);
+
+        $this->assertFailureLogged('provider_quota');
+    }
+
+    public function test_provider_overload_returns_a_distinct_temporary_message(): void
+    {
+        Log::spy();
+        $requestedModels = [];
+        Http::fake(function ($request) use (&$requestedModels) {
+            preg_match('~/models/([^:]+):generateContent$~', $request->url(), $matches);
+            $requestedModels[] = $matches[1] ?? '';
+
+            return count($requestedModels) === 1
+                ? Http::response(['error' => ['message' => 'Provider detail must not reach the customer.']], 503)
+                : Http::response([
+                    'candidates' => [[
+                        'content' => ['parts' => [['text' => 'Fallback reply.']]],
+                    ]],
+                ], 200);
+        });
+
+        $response = $this->postJson(route('assistant.ask'), [
+            'message' => 'What is on the menu?',
+        ]);
+
+        $response->assertOk()
+            ->assertJson(['reply' => 'Fallback reply.'])
+            ->assertDontSee('Provider detail must not reach the customer.');
+        $this->assertSame(['gemini-3.8-flash', 'gemini-3.5-flash-lite'], $requestedModels);
+
+        $this->assertFailureLogged('provider_overload');
+    }
+
+    public function test_other_provider_errors_keep_the_generic_message(): void
+    {
+        Log::spy();
+        $requestedModels = [];
+        Http::fake(function ($request) use (&$requestedModels) {
+            preg_match('~/models/([^:]+):generateContent$~', $request->url(), $matches);
+            $requestedModels[] = $matches[1] ?? '';
+
+            return Http::response([
+                'error' => ['message' => 'Provider detail must not reach the customer.'],
+            ], 400);
+        });
+
+        $response = $this->postJson(route('assistant.ask'), [
+            'message' => 'What is on the menu?',
+        ]);
+
         $response->assertStatus(503)
             ->assertJson([
                 'message' => 'The assistant is busy right now. You can still browse the menu or contact us.',
-            ]);
+            ])
+            ->assertDontSee('Provider detail must not reach the customer.');
+
+        $this->assertSame(['gemini-3.8-flash'], $requestedModels);
+        $this->assertFailureLogged('provider_error');
+    }
+
+    public function test_authentication_error_does_not_trigger_model_fallback(): void
+    {
+        Log::spy();
+        $requestedModels = [];
+        Http::fake(function ($request) use (&$requestedModels) {
+            preg_match('~/models/([^:]+):generateContent$~', $request->url(), $matches);
+            $requestedModels[] = $matches[1] ?? '';
+
+            return Http::response(['error' => ['message' => 'Authentication detail must stay private.']], 401);
+        });
+
+        $response = $this->postJson(route('assistant.ask'), [
+            'message' => 'What is on the menu?',
+        ]);
+
+        $response->assertStatus(503)
+            ->assertJson([
+                'message' => 'The assistant is busy right now. You can still browse the menu or contact us.',
+            ])
+            ->assertDontSee('Authentication detail must stay private.');
+        $this->assertSame(['gemini-3.8-flash'], $requestedModels);
+        $this->assertFailureLogged('provider_error');
+    }
+
+    public function test_api_key_is_not_exposed_in_success_or_failure_logs(): void
+    {
+        Log::spy();
+        $attempt = 0;
+        Http::fake(function () use (&$attempt) {
+            $attempt++;
+
+            return $attempt === 1
+                ? Http::response(['error' => ['message' => 'Quota detail stays private.']], 429)
+                : Http::response([
+                    'candidates' => [[
+                        'content' => ['parts' => [['text' => 'Safe reply.']]],
+                    ]],
+                ], 200);
+        });
+
+        $response = $this->postJson(route('assistant.ask'), [
+            'message' => 'What is on the menu?',
+        ]);
+
+        $response->assertOk();
+        Log::shouldHaveReceived('info')
+            ->once()
+            ->withArgs(function (string $message, array $context): bool {
+                return $message === 'Menu assistant provider request succeeded.'
+                    && ! str_contains(json_encode([$message, $context]), 'test-gemini-key-do-not-log');
+            });
+        Log::shouldHaveReceived('warning')
+            ->once()
+            ->withArgs(function (string $message, array $context): bool {
+                return $message === 'Menu assistant provider request failed.'
+                    && ! str_contains(json_encode([$message, $context]), 'test-gemini-key-do-not-log');
+            });
     }
 
     /**
@@ -124,6 +287,7 @@ class MenuAssistantTest extends TestCase
      */
     public function test_api_connection_exception_returns_friendly_503_message(): void
     {
+        Log::spy();
         Http::fake(function () {
             throw new ConnectionException('Connection timed out');
         });
@@ -134,8 +298,70 @@ class MenuAssistantTest extends TestCase
 
         $response->assertStatus(503)
             ->assertJson([
+                'message' => 'The assistant cannot connect right now. Please try again shortly.',
+            ]);
+
+        $this->assertFailureLogged('connection_timeout');
+    }
+
+    public function test_non_timeout_connection_failure_is_logged_as_connection_failure(): void
+    {
+        Log::spy();
+        Http::fake(function () {
+            throw new ConnectionException('Could not resolve host');
+        });
+
+        $response = $this->postJson(route('assistant.ask'), [
+            'message' => 'How do I order?',
+        ]);
+
+        $response->assertStatus(503)
+            ->assertJson([
+                'message' => 'The assistant cannot connect right now. Please try again shortly.',
+            ]);
+
+        $this->assertFailureLogged('connection_failure');
+    }
+
+    public function test_unexpected_request_exception_uses_generic_failure_handling(): void
+    {
+        Log::spy();
+        Http::fake(function () {
+            throw new RuntimeException('Internal detail must not reach the customer.');
+        });
+
+        $response = $this->postJson(route('assistant.ask'), [
+            'message' => 'How do I order?',
+        ]);
+
+        $response->assertStatus(503)
+            ->assertJson([
+                'message' => 'The assistant is busy right now. You can still browse the menu or contact us.',
+            ])
+            ->assertDontSee('Internal detail must not reach the customer.');
+
+        $this->assertFailureLogged('provider_error');
+    }
+
+    public function test_empty_provider_reply_is_logged_and_keeps_the_generic_message(): void
+    {
+        Log::spy();
+        Http::fake([
+            'https://generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [],
+            ], 200),
+        ]);
+
+        $response = $this->postJson(route('assistant.ask'), [
+            'message' => 'What is on the menu?',
+        ]);
+
+        $response->assertStatus(503)
+            ->assertJson([
                 'message' => 'The assistant is busy right now. You can still browse the menu or contact us.',
             ]);
+
+        $this->assertFailureLogged('empty_response');
     }
 
     /**
@@ -143,6 +369,7 @@ class MenuAssistantTest extends TestCase
      */
     public function test_missing_api_key_returns_friendly_503_message(): void
     {
+        Log::spy();
         config(['services.gemini.key' => '']);
         Http::fake();
 
@@ -156,6 +383,8 @@ class MenuAssistantTest extends TestCase
             ]);
 
         Http::assertNothingSent();
+
+        $this->assertFailureLogged('missing_api_key', false);
     }
 
     /**
@@ -168,5 +397,20 @@ class MenuAssistantTest extends TestCase
         $response->assertStatus(200)
             ->assertSee('<meta name="csrf-token"', false)
             ->assertSee('<div id="menu-assistant"></div>', false);
+    }
+
+    private function assertFailureLogged(string $category, bool $hasDuration = true): void
+    {
+        Log::shouldHaveReceived('warning')
+            ->atLeast()
+            ->once()
+            ->withArgs(function (string $message, array $context) use ($category, $hasDuration): bool {
+                return $message === 'Menu assistant request failed.'
+                    || $message === 'Menu assistant provider request failed.'
+                    ? ($context['category'] ?? null) === $category
+                        && (! $hasDuration || is_int($context['duration_ms'] ?? null))
+                        && ! array_key_exists('error', $context)
+                    : false;
+            });
     }
 }

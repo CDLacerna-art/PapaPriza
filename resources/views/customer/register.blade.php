@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Create a PapaPriza customer account to place and track orders.">
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('Images/flamingo_pizza.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
@@ -59,7 +60,7 @@
 
         h1 {
             text-align: center;
-            font-family: 'Playfair Display', serif;
+            font-family: Georgia, "Times New Roman", serif;
             color: #a83f68;
             margin: 0 0 8px;
             font-size: 32px;
@@ -84,7 +85,7 @@
             min-height: 46px;
             border: 1px solid #b57b91;
             border-radius: 10px;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 16px;
             color: #4a3038;
             background: #ffffff;
@@ -109,7 +110,7 @@
             border-radius: 25px;
             background: #a83f68;
             color: #ffffff;
-            font-family: 'Poppins', sans-serif;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-size: 16px;
             font-weight: 600;
             cursor: pointer;
@@ -147,7 +148,7 @@
         <div class="box">
             <a class="auth-back" href="{{ url('/menu') }}">← Back to Menu</a>
 
-            <img class="auth-logo" src="{{ asset('Images/flamingo_pizza.svg') }}" alt="PapaPriza logo">
+            <img class="auth-logo" src="{{ asset('Images/flamingo_pizza.svg') }}" alt="PapaPriza logo" width="75" height="75">
             <h1>Join PapaPriza</h1>
             <p class="auth-subtitle">Create an account to track your pizza orders.</p>
 

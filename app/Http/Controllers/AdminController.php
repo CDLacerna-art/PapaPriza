@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Order;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,26 +26,34 @@ class AdminController extends Controller
         $fromDate = $request->query('from');
         $toDate = $request->query('to');
 
-        // Get orders based on the selected date range.
-        $ordersQuery = Order::latest();
-        if ($fromDate) {
-            $ordersQuery->whereDate('created_at', '>=', $fromDate);
-        }
-        if ($toDate) {
-            $ordersQuery->whereDate('created_at', '<=', $toDate);
-        }
-        $orders = $ordersQuery->get();
+        $ordersQuery = Order::query()->latest();
+        $this->applyDateRange($ordersQuery, $fromDate, $toDate);
+        $orders = $ordersQuery->paginate(25)->withQueryString();
+
+        $pendingOrdersQuery = Order::query()->where('status', 'Pending');
+        $this->applyDateRange($pendingOrdersQuery, $fromDate, $toDate);
+        $pendingOrders = $pendingOrdersQuery->count();
 
         // Get the data needed for the reports.
         $reports = $this->getReportData($fromDate, $toDate);
 
-        return view('admin.orders', compact('orders', 'reports', 'fromDate', 'toDate'));
+        return view('admin.orders', compact('orders', 'reports', 'fromDate', 'toDate', 'pendingOrders'));
+    }
+
+    /**
+     * Return the current actionable order count for the authorized admin navigation.
+     */
+    public function actionableOrderCount(): JsonResponse
+    {
+        return response()->json([
+            'count' => Order::query()->where('status', 'Pending')->count(),
+        ]);
     }
 
     // Update an order's status and record the activity
     public function updateStatus(Request $request, $id): RedirectResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'status' => [
                 'required',
                 'in:Pending,Preparing,Cooking,Delivery,Completed',
@@ -59,8 +69,22 @@ class AdminController extends Controller
                 ->with('success', 'This order was cancelled and can no longer be changed.');
         }
 
+        $allowedNextStatuses = Order::ADMIN_STATUS_TRANSITIONS[$order->status] ?? [];
+
+        if ($validated['status'] !== $order->status && ! in_array($validated['status'], $allowedNextStatuses, true)) {
+            return redirect()
+                ->route('admin.orders')
+                ->withErrors(['status' => 'Choose the current status or the next valid status in the order workflow.']);
+        }
+
+        if ($validated['status'] === $order->status) {
+            return redirect()
+                ->route('admin.orders')
+                ->with('success', 'The order status is unchanged.');
+        }
+
         $oldStatus = $order->status;
-        $newStatus = $request->status;
+        $newStatus = $validated['status'];
     // Save the new order status. 
         $order->status = $newStatus;
         $order->save();
@@ -101,12 +125,7 @@ class AdminController extends Controller
     {
         $baseQuery = Order::query();
 
-        if ($fromDate) {
-            $baseQuery->whereDate('created_at', '>=', $fromDate);
-        }
-        if ($toDate) {
-            $baseQuery->whereDate('created_at', '<=', $toDate);
-        }
+        $this->applyDateRange($baseQuery, $fromDate, $toDate);
 
         // Count the orders.
         $totalOrders = (clone $baseQuery)->count();
@@ -125,10 +144,11 @@ class AdminController extends Controller
 
         // Get the number of orders and sales for each day. 
         $ordersPerDayQuery = (clone $baseQuery)
-            ->select(
-                DB::raw('DATE(created_at) as order_date'),
-                DB::raw('count(*) as total_orders'),
-                DB::raw('SUM(CASE WHEN status != "Cancelled" THEN pizza_price ELSE 0 END) as total_sales')
+            ->selectRaw('DATE(created_at) as order_date')
+            ->selectRaw('count(*) as total_orders')
+            ->selectRaw(
+                'SUM(CASE WHEN status <> ? THEN pizza_price ELSE 0 END) as total_sales',
+                ['Cancelled']
             )
             ->groupBy(DB::raw('DATE(created_at)'))
             ->orderByDesc(DB::raw('DATE(created_at)'));
@@ -142,10 +162,11 @@ class AdminController extends Controller
 
         // Get the top 5 pizzas based on order count.
         $topItems = (clone $baseQuery)
-            ->select(
-                'pizza_name',
-                DB::raw('count(*) as order_count'),
-                DB::raw('SUM(CASE WHEN status != "Cancelled" THEN pizza_price ELSE 0 END) as total_sales')
+            ->select('pizza_name')
+            ->selectRaw('count(*) as order_count')
+            ->selectRaw(
+                'SUM(CASE WHEN status <> ? THEN pizza_price ELSE 0 END) as total_sales',
+                ['Cancelled']
             )
             ->groupBy('pizza_name')
             ->orderByDesc('order_count')
@@ -160,5 +181,19 @@ class AdminController extends Controller
             'orders_per_day'=> $ordersPerDay,
             'top_items'     => $topItems,
         ];
+    }
+
+    /**
+     * Apply inclusive date filters as index-friendly half-open timestamp ranges.
+     */
+    private function applyDateRange(Builder $query, ?string $fromDate, ?string $toDate): void
+    {
+        if ($fromDate !== null) {
+            $query->where('created_at', '>=', Carbon::parse($fromDate)->startOfDay());
+        }
+
+        if ($toDate !== null) {
+            $query->where('created_at', '<', Carbon::parse($toDate)->addDay()->startOfDay());
+        }
     }
 }

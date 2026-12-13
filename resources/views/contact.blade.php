@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Contact PapaPriza with a question about the menu or ordering. The current form is informational and does not send messages.">
 
     <title>Contact - PapaPriza</title>
 
@@ -17,17 +18,10 @@
 
     <main id="main-content" tabindex="-1">
         <section class="contact">
-            <h1>Contact Us</h1>
+            <h1 id="contact-heading">Contact Us</h1>
 
-            <form method="POST" action="{{ route('contact.submit') }}">
+            <form id="contactForm" method="POST" action="{{ route('contact.submit') }}">
                 @csrf
-
-                @if (session('success'))
-                    <div class="status-banner status-banner--success" role="status" aria-live="polite">
-                        <span aria-hidden="true">✓</span>
-                        <span>{{ session('success') }}</span>
-                    </div>
-                @endif
 
                 @if ($errors->any())
                     <div class="status-banner status-banner--error" role="alert" aria-live="assertive">
@@ -118,10 +112,33 @@
                     </p>
                 @enderror
 
-                <button type="submit">
-                    Send Message
+                <button id="contactFormSubmit" type="submit">
+                    Submit Contact Form
                 </button>
             </form>
+
+            @if (session('contact_demo_disclosure'))
+                <dialog
+                    id="contactDemoDisclosure"
+                    class="contact-disclosure"
+                    aria-labelledby="contactDemoDisclosureTitle"
+                    aria-describedby="contactDemoDisclosureMessage"
+                    tabindex="-1"
+                >
+                    <div class="contact-disclosure-content">
+                        <h2 id="contactDemoDisclosureTitle">Demonstration Form</h2>
+                        <p id="contactDemoDisclosureMessage">
+                            This is a demonstration form. Your message has not been sent or stored.
+                        </p>
+                        <button id="closeContactDisclosure" type="button" autofocus>Close</button>
+                    </div>
+                </dialog>
+                <noscript>
+                    <p class="contact-disclosure-noscript" role="alert">
+                        This is a demonstration form. Your message has not been sent or stored.
+                    </p>
+                </noscript>
+            @endif
         </section>
     </main>
 
@@ -130,6 +147,7 @@
     <script>
         const addressInput = document.getElementById('address');
         const mapLink = document.getElementById('mapLink');
+        const contactDisclosureDialog = document.getElementById('contactDemoDisclosure');
 
         addressInput.addEventListener('input', function () {
             const address = encodeURIComponent(addressInput.value);
@@ -145,6 +163,42 @@
         const firstInvalid = document.querySelector('[aria-invalid="true"]');
         if (firstInvalid) {
             firstInvalid.focus();
+        }
+
+        if (contactDisclosureDialog) {
+            const closeButton = document.getElementById('closeContactDisclosure');
+            const submitButton = document.getElementById('contactFormSubmit');
+            const supportsNativeModal = typeof contactDisclosureDialog.showModal === 'function';
+
+            const closeDisclosure = function () {
+                if (supportsNativeModal && contactDisclosureDialog.open) {
+                    contactDisclosureDialog.close();
+                } else {
+                    contactDisclosureDialog.removeAttribute('open');
+                    submitButton?.focus({ preventScroll: true });
+                }
+            };
+
+            if (supportsNativeModal) {
+                contactDisclosureDialog.showModal();
+            } else {
+                contactDisclosureDialog.setAttribute('open', '');
+            }
+
+            closeButton?.focus();
+            closeButton?.addEventListener('click', closeDisclosure);
+
+            if (!supportsNativeModal) {
+                contactDisclosureDialog.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape') {
+                        closeDisclosure();
+                    }
+                });
+            }
+
+            contactDisclosureDialog.addEventListener('close', function () {
+                submitButton?.focus({ preventScroll: true });
+            });
         }
     </script>
 </body>

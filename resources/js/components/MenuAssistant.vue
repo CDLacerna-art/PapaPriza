@@ -7,6 +7,16 @@ const SUGGESTIONS = [
     'How do I order?',
 ];
 
+const SAFE_ASSISTANT_UNAVAILABLE_MESSAGES = new Set([
+    'The assistant cannot connect right now. Please try again shortly.',
+    'The assistant is temporarily busy due to high demand. Please try again shortly.',
+    'The assistant has reached a request limit. Please try again later.',
+    'The assistant is busy right now. You can still browse the menu or contact us.',
+]);
+
+const GENERIC_ASSISTANT_UNAVAILABLE_MESSAGE =
+    'The assistant is busy right now. You can still browse the menu or contact us.';
+
 const INITIAL_GREETING = {
     id: 'greeting',
     role: 'assistant',
@@ -80,10 +90,20 @@ function clearChat() {
     });
 }
 
-function buildHistoryPayload() {
+function buildHistoryPayload(excludedQuestion = null) {
     // Only send recent non-greeting turns (max 6) with role and text only.
-    return messages.value
-        .filter((msg) => msg.id !== 'greeting')
+    const turns = messages.value.filter((msg) => msg.id !== 'greeting');
+    const latestTurn = turns[turns.length - 1];
+
+    if (
+        excludedQuestion !== null &&
+        latestTurn?.role === 'user' &&
+        latestTurn.text === excludedQuestion
+    ) {
+        turns.pop();
+    }
+
+    return turns
         .slice(-6)
         .map((msg) => ({
             role: msg.role === 'user' ? 'user' : 'model',
@@ -116,7 +136,7 @@ async function sendMessage(presetText = null, isRetry = false) {
     errorMessage.value = '';
     lastFailedMessage.value = '';
 
-    const history = buildHistoryPayload();
+    const history = buildHistoryPayload(isRetry ? question : null);
 
     if (!isRetry) {
         messages.value.push({
@@ -169,10 +189,16 @@ async function sendMessage(presetText = null, isRetry = false) {
                     'Your session expired. Please refresh the page and try again.'
                 );
             }
-            throw new Error(
-                data.message ||
-                    'The assistant is busy right now. You can still browse the menu or contact us.'
-            );
+            if (response.status === 503) {
+                const safeMessage =
+                    typeof data.message === 'string' &&
+                    SAFE_ASSISTANT_UNAVAILABLE_MESSAGES.has(data.message)
+                        ? data.message
+                        : GENERIC_ASSISTANT_UNAVAILABLE_MESSAGE;
+
+                throw new Error(safeMessage);
+            }
+            throw new Error(GENERIC_ASSISTANT_UNAVAILABLE_MESSAGE);
         }
 
         const replyText =
@@ -372,11 +398,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .ai-widget {
     position: fixed;
-    right: 20px;
-    bottom: 20px;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
     z-index: 9000;
-    font-family: 'Poppins', sans-serif;
-    color: #4a3038;
+    font-family: var(--font-body, system-ui, -apple-system, "Segoe UI", sans-serif);
+    color: var(--color-text, #4a3038);
 }
 
 .ai-launcher {
@@ -386,7 +412,7 @@ onBeforeUnmount(() => {
     min-height: 44px;
     border-radius: 50%;
     border: 2px solid #ffffff;
-    background-color: #a83f68;
+    background-color: var(--color-brand, #a83f68);
     color: #ffffff;
     display: inline-flex;
     align-items: center;
@@ -397,12 +423,12 @@ onBeforeUnmount(() => {
 }
 
 .ai-launcher:hover {
-    background-color: #8f3257;
+    background-color: var(--color-brand-hover, #8f3257);
     transform: translateY(-2px);
 }
 
 .ai-launcher:focus-visible {
-    outline: 3px solid #4a3038;
+    outline: 3px solid var(--color-text, #4a3038);
     outline-offset: 3px;
 }
 
@@ -419,7 +445,7 @@ onBeforeUnmount(() => {
 
 .ai-panel {
     position: fixed;
-    right: 20px;
+    right: max(12px, env(safe-area-inset-right, 0px));
     bottom: 90px;
     width: 360px;
     max-width: calc(100vw - 32px);
@@ -435,7 +461,7 @@ onBeforeUnmount(() => {
 }
 
 .ai-header {
-    background-color: #a83f68;
+    background-color: var(--color-brand, #a83f68);
     color: #ffffff;
     padding: 14px 16px;
     display: flex;
@@ -709,18 +735,31 @@ onBeforeUnmount(() => {
 
 @media (max-width: 480px) {
     .ai-widget {
-        right: 12px;
-        bottom: 12px;
+        right: max(12px, env(safe-area-inset-right, 0px));
+        bottom: max(12px, env(safe-area-inset-bottom, 0px));
     }
 
     .ai-panel {
         left: 12px;
         right: 12px;
-        bottom: 78px;
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
         width: auto;
         max-width: none;
-        height: 75vh;
+        height: min(75vh, 490px);
         max-height: calc(100vh - 96px);
+    }
+}
+
+@supports (height: 100dvh) {
+    .ai-panel {
+        max-height: calc(100dvh - 120px);
+    }
+
+    @media (max-width: 480px) {
+        .ai-panel {
+            height: min(75dvh, 490px);
+            max-height: calc(100dvh - 96px - env(safe-area-inset-bottom, 0px));
+        }
     }
 }
 

@@ -3,6 +3,46 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+$mysqlOptions = [];
+$mysqlSslCaAttribute = null;
+$mysqlSslVerifyServerCertAttribute = null;
+
+if (extension_loaded('pdo_mysql')) {
+    $mysqlSslCaAttribute = defined('Pdo\\Mysql::ATTR_SSL_CA')
+        ? constant('Pdo\\Mysql::ATTR_SSL_CA')
+        : (defined('PDO::MYSQL_ATTR_SSL_CA') ? constant('PDO::MYSQL_ATTR_SSL_CA') : null);
+    $mysqlSslVerifyServerCertAttribute = defined('Pdo\\Mysql::ATTR_SSL_VERIFY_SERVER_CERT')
+        ? constant('Pdo\\Mysql::ATTR_SSL_VERIFY_SERVER_CERT')
+        : (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')
+            ? constant('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')
+            : null);
+
+    if (env('APP_ENV', 'production') === 'production') {
+        if ($mysqlSslCaAttribute !== null && $mysqlSslVerifyServerCertAttribute !== null) {
+            $mysqlOptions = [
+                $mysqlSslCaAttribute => env(
+                    'MYSQL_ATTR_SSL_CA',
+                    base_path('storage/certs/isrgrootx1.pem')
+                ),
+                $mysqlSslVerifyServerCertAttribute => true,
+            ];
+        }
+    } else {
+        $localCaPath = env('MYSQL_ATTR_SSL_CA');
+
+        if (is_string($localCaPath) && $localCaPath !== '') {
+            if ($mysqlSslCaAttribute === null || $mysqlSslVerifyServerCertAttribute === null) {
+                throw new RuntimeException('PDO MySQL certificate verification is unavailable for the configured CA.');
+            }
+
+            $mysqlOptions = [
+                $mysqlSslCaAttribute => $localCaPath,
+                $mysqlSslVerifyServerCertAttribute => true,
+            ];
+        }
+    }
+}
+
 return [
 
     /*
@@ -59,9 +99,7 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => $mysqlOptions,
         ],
 
         'mariadb' => [
@@ -79,8 +117,8 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            'options' => extension_loaded('pdo_mysql') && $mysqlSslCaAttribute !== null ? array_filter([
+                $mysqlSslCaAttribute => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
 

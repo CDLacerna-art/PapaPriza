@@ -17,6 +17,10 @@ Route::get('/my-orders', [CustomerOrderController::class, 'index'])
     ->middleware('auth')
     ->name('customer.orders');
 
+Route::get('/my-orders/status', [CustomerOrderController::class, 'statusSnapshot'])
+    ->middleware('auth')
+    ->name('customer.orders.status');
+
 Route::post('/customer/orders/{order}/cancel', [CustomerOrderController::class, 'cancel'])
     ->middleware('auth')
     ->name('customer.orders.cancel');
@@ -59,6 +63,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
    // Admin-only routes
     Route::get('/admin/orders', [AdminController::class, 'index'])
         ->name('admin.orders');
+
+    Route::get('/admin/orders/actionable-count', [AdminController::class, 'actionableOrderCount'])
+        ->name('admin.orders.actionable-count');
 
     // Update order status
     Route::post('/admin/orders/{id}/status', [AdminController::class, 'updateStatus'])
