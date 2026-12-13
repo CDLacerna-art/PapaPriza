@@ -348,6 +348,7 @@
             <div id="orderStatusNotification" class="status-banner status-banner--success" role="status" aria-live="polite" hidden></div>
 
             <section id="orderHistory" aria-label="Order history" data-status-url="{{ route('customer.orders.status') }}">
+                @php($hasEagerOrderImage = false)
                 @forelse ($orders as $order)
                     @php
                         $menuProduct = collect(config('menu.items', []))->firstWhere('name', $order->pizza_name);
@@ -383,11 +384,12 @@
                                             alt="{{ $productImage['alt'] ?? $order->pizza_name . ' product image' }}"
                                             width="{{ $productImage['width'] ?? 400 }}"
                                             height="{{ $productImage['height'] ?? 400 }}"
-                                            loading="lazy"
+                                            loading="{{ $hasEagerOrderImage ? 'lazy' : 'eager' }}"
                                             decoding="async"
                                             data-order-product-image
                                         >
                                     </picture>
+                                    @php($hasEagerOrderImage = true)
                                 @endif
                                 <span
                                     class="order-product-image-fallback"

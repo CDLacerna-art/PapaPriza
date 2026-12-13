@@ -240,7 +240,7 @@
                                                 sizes="{{ $product['image']['sizes'] }}"
                                                 width="{{ $product['image']['width'] }}"
                                                 height="{{ $product['image']['height'] }}"
-                                                loading="lazy"
+                                                loading="{{ $loop->parent->first && $loop->index < 3 ? 'eager' : 'lazy' }}"
                                                 decoding="async"
                                                 data-product-image
                                                 alt="{{ $product['image']['alt'] }}"
