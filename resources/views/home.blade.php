@@ -8,25 +8,24 @@
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 
-<x-customer-nav />
+    <x-customer-nav />
 
+    <main id="main-content" tabindex="-1">
+        <section class="hero">
+            <h1>Pizza for the family dinner.</h1>
+            <p>Welcome to PapaPriza! Enjoy delicious pizza made for sharing with family and friends.</p>
+            <a class="button" href="{{ url('/menu') }}">View Our Menu</a>
+        </section>
 
-    <section class="hero">
-        <h1>Pizza for the family dinner.</h1>
-        <p>Welcome to PapaPriza! Enjoy delicious pizza made for sharing<br>with family and friends.</p>
-        <a class="button" href="/menu">View Our Menu</a>
-    </section>
+        <section class="story">
+            <h2>Our Story</h2>
+            <p>PapaPriza is a family-friendly pizza restaurant where good food is meant to be shared.
+            We believe that every meal is better when enjoyed together.</p>
+        </section>
+    </main>
 
-    <section class="story">
-        <h2>Our Story</h2>
-        <p>PapaPriza is a family-friendly pizza restaurant where good food is meant to be shared.<br>
-        We believe that every meal is better when enjoyed together.</p>
-    </section>
-
-    <footer>
-        <h3>PapaPriza</h3>
-        <p>Good food is better when shared.</p>
-    </footer>
+    <x-customer-footer />
 </body>
 </html>

@@ -11,93 +11,121 @@
 </head>
 
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 
-<x-customer-nav />
+    <x-customer-nav />
 
+    <main id="main-content" tabindex="-1">
+        <section class="contact">
+            <h1>Contact Us</h1>
 
-    <section class="contact">
+            <form method="POST" action="{{ route('contact.submit') }}">
+                @csrf
 
-        <h1>Order / Contact Us</h1>
+                @if (session('success'))
+                    <div class="status-banner status-banner--success" role="status" aria-live="polite">
+                        <span aria-hidden="true">✓</span>
+                        <span>{{ session('success') }}</span>
+                    </div>
+                @endif
 
-        {{-- Success message --}}
-        @if (session('success'))
-            <p style="background:#e8f7eb;color:#246b35;padding:14px 18px;border-radius:12px;margin-bottom:20px;">
-                {{ session('success') }}
-            </p>
-        @endif
+                @if ($errors->any())
+                    <div class="status-banner status-banner--error" role="alert" aria-live="assertive">
+                        <span aria-hidden="true">⚠</span>
+                        <span>Please fix the errors highlighted below before submitting.</span>
+                    </div>
+                @endif
 
-        <form method="POST" action="{{ route('contact.submit') }}">
-            @csrf
+                <p class="form-required-note">
+                    <span class="required-mark" aria-hidden="true">*</span> indicates a required field.
+                </p>
 
-            <label for="name">Your Name</label>
-            <input
-                type="text"
-                id="name"
-                name="name"
-                placeholder="Enter your name"
-                value="{{ old('name') }}"
-                required
-            >
-            @error('name')
-                <p style="color:#b42318;margin:-12px 0 12px;font-size:14px;">{{ $message }}</p>
-            @enderror
+                <label for="name">
+                    Your Name <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="Enter your name"
+                    value="{{ old('name') }}"
+                    autocomplete="name"
+                    @error('name') aria-invalid="true" aria-describedby="error-name" @enderror
+                    required
+                >
+                @error('name')
+                    <p id="error-name" class="field-error">
+                        <span aria-hidden="true">⚠</span>
+                        <span>{{ $message }}</span>
+                    </p>
+                @enderror
 
-            <label for="email">Email Address</label>
-            <input
-                type="email"
-                id="email"
-                name="email"
-                placeholder="Enter your email"
-                value="{{ old('email') }}"
-                required
-            >
-            @error('email')
-                <p style="color:#b42318;margin:-12px 0 12px;font-size:14px;">{{ $message }}</p>
-            @enderror
+                <label for="email">
+                    Email Address <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Enter your email"
+                    value="{{ old('email') }}"
+                    autocomplete="email"
+                    @error('email') aria-invalid="true" aria-describedby="error-email" @enderror
+                    required
+                >
+                @error('email')
+                    <p id="error-email" class="field-error">
+                        <span aria-hidden="true">⚠</span>
+                        <span>{{ $message }}</span>
+                    </p>
+                @enderror
 
-            <label for="address">Delivery Address</label>
-            <input
-                type="text"
-                id="address"
-                name="address"
-                placeholder="Enter your delivery address"
-                value="{{ old('address') }}"
-            >
+                <label for="address">Delivery Address (Optional)</label>
+                <input
+                    type="text"
+                    id="address"
+                    name="address"
+                    placeholder="Enter your delivery address"
+                    value="{{ old('address') }}"
+                    autocomplete="street-address"
+                >
 
-            <a
-                href="#"
-                id="mapLink"
-                target="_blank"
-                class="button"
-                style="margin-bottom: 20px;"
-            >
-                Open Address in Google Maps
-            </a>
+                <a
+                    href="#"
+                    id="mapLink"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="button"
+                    style="margin-top: 0; margin-bottom: 20px;"
+                >
+                    Open Address in Google Maps
+                </a>
 
-            <label for="message">Your Message</label>
+                <label for="message">
+                    Your Message <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <textarea
+                    id="message"
+                    name="message"
+                    placeholder="Your message..."
+                    @error('message') aria-invalid="true" aria-describedby="error-message" @enderror
+                    required
+                >{{ old('message', request('pizza') ? 'I would like to order ' . request('pizza') . '.' : '') }}</textarea>
+                @error('message')
+                    <p id="error-message" class="field-error">
+                        <span aria-hidden="true">⚠</span>
+                        <span>{{ $message }}</span>
+                    </p>
+                @enderror
 
-            <textarea
-                id="message"
-                name="message"
-                placeholder="Your message..."
-                required
-            >{{ old('message', request('pizza') ? 'I would like to order ' . request('pizza') . '.' : '') }}</textarea>
-            @error('message')
-                <p style="color:#b42318;margin:-12px 0 12px;font-size:14px;">{{ $message }}</p>
-            @enderror
+                <button type="submit">
+                    Send Message
+                </button>
+            </form>
+        </section>
+    </main>
 
-            <button type="submit">
-                Send Message
-            </button>
-
-        </form>
-
-    </section>
-
-    <footer>
-        <p>© 2026 PapaPriza. Pizza made with love.</p>
-    </footer>
-
+    <x-customer-footer />
 
     <script>
         const addressInput = document.getElementById('address');
@@ -107,13 +135,17 @@
             const address = encodeURIComponent(addressInput.value);
 
             if (addressInput.value.trim() !== '') {
-                mapLink.href =
-                    'https://www.google.com/maps/search/?api=1&query=' + address;
+                mapLink.href = 'https://www.google.com/maps/search/?api=1&query=' + address;
             } else {
                 mapLink.href = '#';
             }
         });
-    </script>
 
+        // Move focus to the first invalid field if validation errors exist on reload
+        const firstInvalid = document.querySelector('[aria-invalid="true"]');
+        if (firstInvalid) {
+            firstInvalid.focus();
+        }
+    </script>
 </body>
 </html>

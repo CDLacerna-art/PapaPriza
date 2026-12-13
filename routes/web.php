@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\AssistantController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CustomerAuthController;
 
@@ -28,6 +29,10 @@ Route::get('/', function () {
 Route::get('/menu', function () {
     return view('menu');
 });
+
+Route::post('/assistant/ask', [AssistantController::class, 'ask'])
+    ->middleware('throttle:20,1')
+    ->name('assistant.ask');
 
 Route::get('/contact', function () {
     return view('contact');

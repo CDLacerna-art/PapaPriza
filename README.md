@@ -15,6 +15,22 @@ A family-style pizza ordering web application built with Laravel. Customers can 
 | View all orders & update order status | Admin |
 | Admin login (email-based access control) | Admin |
 | Contact / enquiry form | Everyone |
+| AI Menu Assistant chatbot (Vue 3 + Gemini) | Everyone |
+
+---
+
+## AI Menu Assistant
+
+The public `/menu` page includes a floating **Ask PapaPriza AI** chat widget built with **Vue 3** and powered by the **Google Gemini API** (`config/menu.php` + `AssistantController@ask`).
+
+- **Local setup:** Add your key to `.env` (never commit `.env`):
+  ```env
+  GEMINI_API_KEY=your_gemini_api_key_here
+  GEMINI_MODEL=gemini-3.8-flash
+  ```
+  Run `npm install` and `npm run build` so Vite compiles the Vue widget.
+- **Render setup:** In your Render service dashboard, go to **Environment -> Environment Variables** and add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL=gemini-3.8-flash`).
+- See [docs/AI_FEATURE.md](docs/AI_FEATURE.md) for architecture, privacy (RA 10173), and limitations.
 
 ---
 
