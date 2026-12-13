@@ -661,9 +661,6 @@
                                         action="{{ route('admin.orders.updateStatus', $order->id) }}">
                                         @csrf
 
-                                        <label for="status-{{ $order->id }}" class="visually-hidden">
-                                            Order #{{ $order->id }} status
-                                        </label>
                                         @php
                                             $availableStatuses = array_merge(
                                                 [$order->status],
@@ -671,6 +668,9 @@
                                             );
                                         @endphp
                                         @if (count($availableStatuses) > 1)
+                                            <label for="status-{{ $order->id }}" class="visually-hidden">
+                                                Order #{{ $order->id }} status
+                                            </label>
                                             <select id="status-{{ $order->id }}" name="status">
                                                 @foreach ($availableStatuses as $availableStatus)
                                                     <option value="{{ $availableStatus }}" {{ $order->status === $availableStatus ? 'selected' : '' }}>{{ $availableStatus }}</option>
