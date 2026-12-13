@@ -348,7 +348,9 @@
             <div id="orderStatusNotification" class="status-banner status-banner--success" role="status" aria-live="polite" hidden></div>
 
             <section id="orderHistory" aria-label="Order history" data-status-url="{{ route('customer.orders.status') }}">
-                @php($hasEagerOrderImage = false)
+                @php
+                    $hasEagerOrderImage = false;
+                @endphp
                 @forelse ($orders as $order)
                     @php
                         $menuProduct = collect(config('menu.items', []))->firstWhere('name', $order->pizza_name);
