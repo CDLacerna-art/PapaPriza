@@ -106,11 +106,17 @@ class AssistantController extends Controller
                     'model' => $attemptModel,
                 ]);
 
-                return $isConnectionFailure
-                    ? $this->unavailableResponse(
-                        'The assistant cannot connect right now. Please try again shortly.'
-                    )
-                    : $this->unavailableResponse();
+                if ($isConnectionFailure) {
+                    $lastFailureCategory = $category;
+
+                    if (isset($models[$modelIndex + 1])) {
+                        continue;
+                    }
+
+                    return $this->providerFailureResponse($lastFailureCategory);
+                }
+
+                return $this->unavailableResponse();
             }
 
             if (! $response->successful()) {

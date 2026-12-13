@@ -196,6 +196,92 @@ class MenuAssistantTest extends TestCase
         $this->assertFailureLogged('provider_overload');
     }
 
+    public function test_connection_exception_falls_back_to_the_next_model(): void
+    {
+        Log::spy();
+        $requestedModels = [];
+        Http::fake(function ($request) use (&$requestedModels) {
+            preg_match('~/models/([^:]+):generateContent$~', $request->url(), $matches);
+            $requestedModels[] = $matches[1] ?? '';
+
+            if (count($requestedModels) === 1) {
+                throw new ConnectionException('Connection timed out');
+            }
+
+            return Http::response([
+                'candidates' => [[
+                    'content' => ['parts' => [['text' => 'Fallback reply.']]],
+                ]],
+            ], 200);
+        });
+
+        $response = $this->postJson(route('assistant.ask'), [
+            'message' => 'What is on the menu?',
+        ]);
+
+        $response->assertOk()->assertJson(['reply' => 'Fallback reply.']);
+        $this->assertSame(['gemini-3.8-flash', 'gemini-3.5-flash-lite'], $requestedModels);
+        $this->assertFailureLogged('connection_timeout');
+    }
+
+    public function test_connection_exceptions_for_all_models_return_generic_503(): void
+    {
+        Log::spy();
+        $requestedModels = [];
+        Http::fake(function ($request) use (&$requestedModels) {
+            preg_match('~/models/([^:]+):generateContent$~', $request->url(), $matches);
+            $requestedModels[] = $matches[1] ?? '';
+
+            throw new ConnectionException('Private connection detail must not reach the customer.');
+        });
+
+        $response = $this->postJson(route('assistant.ask'), [
+            'message' => 'What is on the menu?',
+        ]);
+
+        $response->assertStatus(503)
+            ->assertJson([
+                'message' => 'The assistant is busy right now. You can still browse the menu or contact us.',
+            ])
+            ->assertDontSee('Private connection detail must not reach the customer.');
+        $this->assertSame([
+            'gemini-3.8-flash',
+            'gemini-3.5-flash-lite',
+            'gemini-3.1-flash-lite',
+            'gemini-2.5-flash-lite',
+            'gemini-3.6-flash',
+            'gemini-4-hydrogen',
+            'gemini-3-flash-preview',
+        ], $requestedModels);
+        $this->assertFailureLogged('connection_failure');
+    }
+
+    public function test_temporary_server_errors_fall_back_to_the_next_model(): void
+    {
+        foreach ([500, 502, 504] as $status) {
+            $requestedModels = [];
+            Http::fake(function ($request) use (&$requestedModels, $status) {
+                preg_match('~/models/([^:]+):generateContent$~', $request->url(), $matches);
+                $requestedModels[] = $matches[1] ?? '';
+
+                return count($requestedModels) === 1
+                    ? Http::response(['error' => ['message' => 'Provider detail stays private.']], $status)
+                    : Http::response([
+                        'candidates' => [[
+                            'content' => ['parts' => [['text' => 'Fallback reply.']]],
+                        ]],
+                    ], 200);
+            });
+
+            $response = $this->postJson(route('assistant.ask'), [
+                'message' => 'What is on the menu?',
+            ]);
+
+            $response->assertOk()->assertJson(['reply' => 'Fallback reply.']);
+            $this->assertSame(['gemini-3.8-flash', 'gemini-3.5-flash-lite'], $requestedModels);
+        }
+    }
+
     public function test_other_provider_errors_keep_the_generic_message(): void
     {
         Log::spy();
