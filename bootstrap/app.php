@@ -20,7 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->redirectGuestsTo(function ($request) {
             // Customer-facing protected routes → customer login
-            if ($request->is('my-orders') || $request->is('orders') || $request->is('customer/orders/*')) {
+            if ($request->is('my-orders') || $request->is('my-orders/*') || $request->is('orders') || $request->is('customer/orders/*')) {
                 return route('customer.login');
             }
 

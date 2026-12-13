@@ -4,40 +4,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Edit a PapaPriza user account as an administrator.">
     <title>Edit User - PapaPriza Admin</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('Images/flamingo_pizza.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
-
         body {
             margin: 0;
-            padding: 35px 20px;
+            padding: 32px 20px;
             background: #fff5f8;
-            color: #6b3f4c;
-            font-family: 'Poppins', sans-serif;
+            color: #4a3038;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
         }
 
         .admin-container {
-            max-width: 800px;
+            max-width: 820px;
             margin: 0 auto;
         }
 
         .admin-header,
         .form-card {
-            background: white;
+            background: #ffffff;
             border-radius: 18px;
             box-shadow: 0 8px 25px rgba(107, 63, 76, 0.08);
             margin-bottom: 24px;
         }
 
         .admin-header {
-            padding: 28px;
+            padding: 26px 28px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -47,19 +45,24 @@
 
         h1 {
             color: #a83f68;
-            font-family: 'Playfair Display', serif;
-            font-size: 32px;
-            margin: 12px 0 0;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(1.75rem, 3.2vw, 2.15rem);
+            margin: 8px 0 0;
         }
 
         .back-link {
-            color: #c44776;
+            color: #923153;
             text-decoration: none;
             font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 4px 0;
         }
 
         .back-link:hover {
-            color: #923153;
+            color: #6b3f4c;
+            text-decoration: underline;
         }
 
         .form-card {
@@ -72,10 +75,10 @@
 
         label {
             display: block;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
             font-weight: 600;
-            color: #6b3f4c;
-            font-size: 14px;
+            color: #4a3038;
+            font-size: 16px;
         }
 
         input[type="text"],
@@ -83,130 +86,210 @@
         input[type="password"] {
             width: 100%;
             padding: 12px 16px;
-            border: 1px solid #e5bdcc;
+            min-height: 46px;
+            border: 1px solid #b57b91;
             border-radius: 10px;
-            background: white;
-            color: #6b3f4c;
-            font-family: 'Poppins', sans-serif;
-            font-size: 14px;
+            background: #ffffff;
+            color: #4a3038;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            font-size: 16px;
         }
 
-        input:focus {
-            outline: none;
-            border-color: #d85b87;
+        input[aria-invalid="true"] {
+            border: 2px solid #b42318;
         }
 
-        .error-text {
-            color: #b42318;
+        .note {
             font-size: 13px;
-            margin-top: 6px;
+            color: #6b3f4c;
+            margin: 6px 0 0;
         }
 
         .form-actions {
             display: flex;
             align-items: center;
             gap: 12px;
+            flex-wrap: wrap;
             margin-top: 28px;
         }
 
         button,
         .btn-link {
             padding: 12px 24px;
+            min-height: 48px;
             border: none;
             border-radius: 25px;
-            background: #d85b87;
-            color: white;
-            font-family: 'Poppins', sans-serif;
+            background: #a83f68;
+            color: #ffffff;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
             font-weight: 600;
-            font-size: 14px;
+            font-size: 15px;
             cursor: pointer;
             text-decoration: none;
             display: inline-flex;
             align-items: center;
-            transition: background 0.2s ease;
+            justify-content: center;
+            transition: background-color 0.2s ease, color 0.2s ease;
         }
 
         button:hover,
         .btn-link:hover {
-            background: #b9436d;
+            background: #8f3257;
+            color: #ffffff;
         }
 
         .btn-secondary {
             background: #fce7ef;
-            color: #923153;
+            color: #6b3f4c;
+            border: 1px solid #e5bdcc;
         }
 
         .btn-secondary:hover {
             background: #f4d0de;
+            color: #4a3038;
         }
 
-        .note {
-            font-size: 12px;
-            color: #8c4c62;
-            margin-top: 4px;
+        .form-card .field-error {
+            margin: 6px 0 0;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 18px 10px;
+            }
+
+            .admin-header,
+            .form-card {
+                padding: 20px;
+            }
         }
     </style>
 </head>
 
 <body>
-    <div class="admin-container">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 
-        <div class="admin-header">
+    <div class="admin-container">
+        <header class="admin-header">
             <div>
                 <a class="back-link" href="{{ route('admin.users.index') }}">← Back to Users</a>
                 <h1>Edit User: {{ $user->name }}</h1>
             </div>
 
             <x-admin-nav />
-        </div>
+        </header>
 
-        <div class="form-card">
-            <p style="margin-top: 0; color: #8c4c62; font-size: 14px;">
-                User ID #{{ $user->id }} &bull; Total Orders Placed: <strong>{{ $user->orders_count }}</strong>
-            </p>
+        <main id="main-content" tabindex="-1">
+            <div class="form-card">
+                <p style="margin-top: 0; color: #6b3f4c; font-size: 15px;">
+                    User ID #{{ $user->id }} &bull; Total Orders Placed: <strong>{{ $user->orders_count }}</strong>
+                </p>
 
-            <form method="POST" action="{{ route('admin.users.update', $user->id) }}">
-                @csrf
-                @method('PUT')
+                @if ($errors->any())
+                    <div class="status-banner status-banner--error" role="alert" aria-live="assertive">
+                        <span aria-hidden="true">⚠</span>
+                        <span>Please fix the errors highlighted below before saving changes.</span>
+                    </div>
+                @endif
 
-                <div class="form-group">
-                    <label for="name">Full Name</label>
-                    <input type="text" id="name" name="name" value="{{ old('name', $user->name) }}" required>
-                    @error('name')
-                        <p class="error-text">{{ $message }}</p>
-                    @enderror
-                </div>
+                <p class="form-required-note">
+                    <span class="required-mark" aria-hidden="true">*</span> indicates a required field.
+                </p>
 
-                <div class="form-group">
-                    <label for="email">Email Address</label>
-                    <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}" required>
-                    @error('email')
-                        <p class="error-text">{{ $message }}</p>
-                    @enderror
-                </div>
+                <form method="POST" action="{{ route('admin.users.update', $user->id) }}">
+                    @csrf
+                    @method('PUT')
 
-                <div class="form-group">
-                    <label for="password">New Password</label>
-                    <input type="password" id="password" name="password" placeholder="Leave blank to keep current password">
-                    <p class="note">Only fill this field if you want to change the user's password (minimum 8 characters).</p>
-                    @error('password')
-                        <p class="error-text">{{ $message }}</p>
-                    @enderror
-                </div>
+                    <div class="form-group">
+                        <label for="name">
+                            Full Name <span class="required-mark" aria-hidden="true">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="name"
+                            name="name"
+                            value="{{ old('name', $user->name) }}"
+                            autocomplete="name"
+                            @error('name') aria-invalid="true" aria-describedby="error-name" @enderror
+                            required
+                        >
+                        @error('name')
+                            <p id="error-name" class="field-error">
+                                <span aria-hidden="true">⚠</span>
+                                <span>{{ $message }}</span>
+                            </p>
+                        @enderror
+                    </div>
 
-                <div class="form-group">
-                    <label for="password_confirmation">Confirm New Password</label>
-                    <input type="password" id="password_confirmation" name="password_confirmation" placeholder="Confirm new password if changing">
-                </div>
+                    <div class="form-group">
+                        <label for="email">
+                            Email Address <span class="required-mark" aria-hidden="true">*</span>
+                        </label>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            value="{{ old('email', $user->email) }}"
+                            autocomplete="email"
+                            @error('email') aria-invalid="true" aria-describedby="error-email" @enderror
+                            required
+                        >
+                        @error('email')
+                            <p id="error-email" class="field-error">
+                                <span aria-hidden="true">⚠</span>
+                                <span>{{ $message }}</span>
+                            </p>
+                        @enderror
+                    </div>
 
-                <div class="form-actions">
-                    <button type="submit">Save Changes</button>
-                    <a href="{{ route('admin.users.index') }}" class="btn-link btn-secondary">Cancel</a>
-                </div>
-            </form>
-        </div>
+                    <div class="form-group">
+                        <label for="password">New Password (Optional)</label>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Leave blank to keep current password"
+                            minlength="8"
+                            autocomplete="new-password"
+                            aria-describedby="password-note @error('password') error-password @enderror"
+                            @error('password') aria-invalid="true" @enderror
+                        >
+                        <p id="password-note" class="note">Only fill this field if you want to change the user's password (minimum 8 characters).</p>
+                        @error('password')
+                            <p id="error-password" class="field-error">
+                                <span aria-hidden="true">⚠</span>
+                                <span>{{ $message }}</span>
+                            </p>
+                        @enderror
+                    </div>
 
+                    <div class="form-group">
+                        <label for="password_confirmation">Confirm New Password</label>
+                        <input
+                            type="password"
+                            id="password_confirmation"
+                            name="password_confirmation"
+                            placeholder="Confirm new password if changing"
+                            minlength="8"
+                            autocomplete="new-password"
+                        >
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit">Save Changes</button>
+                        <a href="{{ route('admin.users.index') }}" class="btn-link btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </main>
     </div>
+
+    <script>
+        const firstInvalid = document.querySelector('[aria-invalid="true"]');
+        if (firstInvalid) {
+            firstInvalid.focus();
+        }
+    </script>
 </body>
 
 </html>

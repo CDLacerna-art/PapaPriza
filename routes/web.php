@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\AssistantController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CustomerAuthController;
 
@@ -15,6 +16,10 @@ Route::post('/orders', [OrderController::class, 'store'])
 Route::get('/my-orders', [CustomerOrderController::class, 'index'])
     ->middleware('auth')
     ->name('customer.orders');
+
+Route::get('/my-orders/status', [CustomerOrderController::class, 'statusSnapshot'])
+    ->middleware('auth')
+    ->name('customer.orders.status');
 
 Route::post('/customer/orders/{order}/cancel', [CustomerOrderController::class, 'cancel'])
     ->middleware('auth')
@@ -28,6 +33,10 @@ Route::get('/', function () {
 Route::get('/menu', function () {
     return view('menu');
 });
+
+Route::post('/assistant/ask', [AssistantController::class, 'ask'])
+    ->middleware('throttle:20,1')
+    ->name('assistant.ask');
 
 Route::get('/contact', function () {
     return view('contact');
@@ -54,6 +63,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
    // Admin-only routes
     Route::get('/admin/orders', [AdminController::class, 'index'])
         ->name('admin.orders');
+
+    Route::get('/admin/orders/actionable-count', [AdminController::class, 'actionableOrderCount'])
+        ->name('admin.orders.actionable-count');
 
     // Update order status
     Route::post('/admin/orders/{id}/status', [AdminController::class, 'updateStatus'])

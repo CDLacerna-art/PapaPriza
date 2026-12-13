@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Contact PapaPriza with a question about the menu or ordering. The current form is informational and does not send messages.">
 
     <title>Contact - PapaPriza</title>
 
@@ -11,109 +12,194 @@
 </head>
 
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 
-<x-customer-nav />
+    <x-customer-nav />
 
+    <main id="main-content" tabindex="-1">
+        <section class="contact">
+            <h1 id="contact-heading">Contact Us</h1>
 
-    <section class="contact">
+            <form id="contactForm" method="POST" action="{{ route('contact.submit') }}">
+                @csrf
 
-        <h1>Order / Contact Us</h1>
+                @if ($errors->any())
+                    <div class="status-banner status-banner--error" role="alert" aria-live="assertive">
+                        <span aria-hidden="true">⚠</span>
+                        <span>Please fix the errors highlighted below before submitting.</span>
+                    </div>
+                @endif
 
-        {{-- Success message --}}
-        @if (session('success'))
-            <p style="background:#e8f7eb;color:#246b35;padding:14px 18px;border-radius:12px;margin-bottom:20px;">
-                {{ session('success') }}
-            </p>
-        @endif
+                <p class="form-required-note">
+                    <span class="required-mark" aria-hidden="true">*</span> indicates a required field.
+                </p>
 
-        <form method="POST" action="{{ route('contact.submit') }}">
-            @csrf
+                <label for="name">
+                    Your Name <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="Enter your name"
+                    value="{{ old('name') }}"
+                    autocomplete="name"
+                    @error('name') aria-invalid="true" aria-describedby="error-name" @enderror
+                    required
+                >
+                @error('name')
+                    <p id="error-name" class="field-error">
+                        <span aria-hidden="true">⚠</span>
+                        <span>{{ $message }}</span>
+                    </p>
+                @enderror
 
-            <label for="name">Your Name</label>
-            <input
-                type="text"
-                id="name"
-                name="name"
-                placeholder="Enter your name"
-                value="{{ old('name') }}"
-                required
-            >
-            @error('name')
-                <p style="color:#b42318;margin:-12px 0 12px;font-size:14px;">{{ $message }}</p>
-            @enderror
+                <label for="email">
+                    Email Address <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Enter your email"
+                    value="{{ old('email') }}"
+                    autocomplete="email"
+                    @error('email') aria-invalid="true" aria-describedby="error-email" @enderror
+                    required
+                >
+                @error('email')
+                    <p id="error-email" class="field-error">
+                        <span aria-hidden="true">⚠</span>
+                        <span>{{ $message }}</span>
+                    </p>
+                @enderror
 
-            <label for="email">Email Address</label>
-            <input
-                type="email"
-                id="email"
-                name="email"
-                placeholder="Enter your email"
-                value="{{ old('email') }}"
-                required
-            >
-            @error('email')
-                <p style="color:#b42318;margin:-12px 0 12px;font-size:14px;">{{ $message }}</p>
-            @enderror
+                <label for="address">Delivery Address (Optional)</label>
+                <input
+                    type="text"
+                    id="address"
+                    name="address"
+                    placeholder="Enter your delivery address"
+                    value="{{ old('address') }}"
+                    autocomplete="street-address"
+                >
 
-            <label for="address">Delivery Address</label>
-            <input
-                type="text"
-                id="address"
-                name="address"
-                placeholder="Enter your delivery address"
-                value="{{ old('address') }}"
-            >
+                <a
+                    href="#"
+                    id="mapLink"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="button"
+                    style="margin-top: 0; margin-bottom: 20px;"
+                >
+                    Open Address in Google Maps
+                </a>
 
-            <a
-                href="#"
-                id="mapLink"
-                target="_blank"
-                class="button"
-                style="margin-bottom: 20px;"
-            >
-                Open Address in Google Maps
-            </a>
+                <label for="message">
+                    Your Message <span class="required-mark" aria-hidden="true">*</span>
+                </label>
+                <textarea
+                    id="message"
+                    name="message"
+                    placeholder="Your message..."
+                    @error('message') aria-invalid="true" aria-describedby="error-message" @enderror
+                    required
+                >{{ old('message', request('pizza') ? 'I would like to order ' . request('pizza') . '.' : '') }}</textarea>
+                @error('message')
+                    <p id="error-message" class="field-error">
+                        <span aria-hidden="true">⚠</span>
+                        <span>{{ $message }}</span>
+                    </p>
+                @enderror
 
-            <label for="message">Your Message</label>
+                <button id="contactFormSubmit" type="submit">
+                    Submit Contact Form
+                </button>
+            </form>
 
-            <textarea
-                id="message"
-                name="message"
-                placeholder="Your message..."
-                required
-            >{{ old('message', request('pizza') ? 'I would like to order ' . request('pizza') . '.' : '') }}</textarea>
-            @error('message')
-                <p style="color:#b42318;margin:-12px 0 12px;font-size:14px;">{{ $message }}</p>
-            @enderror
+            @if (session('contact_demo_disclosure'))
+                <dialog
+                    id="contactDemoDisclosure"
+                    class="contact-disclosure"
+                    aria-labelledby="contactDemoDisclosureTitle"
+                    aria-describedby="contactDemoDisclosureMessage"
+                    tabindex="-1"
+                >
+                    <div class="contact-disclosure-content">
+                        <h2 id="contactDemoDisclosureTitle">Demonstration Form</h2>
+                        <p id="contactDemoDisclosureMessage">
+                            This is a demonstration form. Your message has not been sent or stored.
+                        </p>
+                        <button id="closeContactDisclosure" type="button" autofocus>Close</button>
+                    </div>
+                </dialog>
+                <noscript>
+                    <p class="contact-disclosure-noscript" role="alert">
+                        This is a demonstration form. Your message has not been sent or stored.
+                    </p>
+                </noscript>
+            @endif
+        </section>
+    </main>
 
-            <button type="submit">
-                Send Message
-            </button>
-
-        </form>
-
-    </section>
-
-    <footer>
-        <p>© 2026 PapaPriza. Pizza made with love.</p>
-    </footer>
-
+    <x-customer-footer />
 
     <script>
         const addressInput = document.getElementById('address');
         const mapLink = document.getElementById('mapLink');
+        const contactDisclosureDialog = document.getElementById('contactDemoDisclosure');
 
         addressInput.addEventListener('input', function () {
             const address = encodeURIComponent(addressInput.value);
 
             if (addressInput.value.trim() !== '') {
-                mapLink.href =
-                    'https://www.google.com/maps/search/?api=1&query=' + address;
+                mapLink.href = 'https://www.google.com/maps/search/?api=1&query=' + address;
             } else {
                 mapLink.href = '#';
             }
         });
-    </script>
 
+        // Move focus to the first invalid field if validation errors exist on reload
+        const firstInvalid = document.querySelector('[aria-invalid="true"]');
+        if (firstInvalid) {
+            firstInvalid.focus();
+        }
+
+        if (contactDisclosureDialog) {
+            const closeButton = document.getElementById('closeContactDisclosure');
+            const submitButton = document.getElementById('contactFormSubmit');
+            const supportsNativeModal = typeof contactDisclosureDialog.showModal === 'function';
+
+            const closeDisclosure = function () {
+                if (supportsNativeModal && contactDisclosureDialog.open) {
+                    contactDisclosureDialog.close();
+                } else {
+                    contactDisclosureDialog.removeAttribute('open');
+                    submitButton?.focus({ preventScroll: true });
+                }
+            };
+
+            if (supportsNativeModal) {
+                contactDisclosureDialog.showModal();
+            } else {
+                contactDisclosureDialog.setAttribute('open', '');
+            }
+
+            closeButton?.focus();
+            closeButton?.addEventListener('click', closeDisclosure);
+
+            if (!supportsNativeModal) {
+                contactDisclosureDialog.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape') {
+                        closeDisclosure();
+                    }
+                });
+            }
+
+            contactDisclosureDialog.addEventListener('close', function () {
+                submitButton?.focus({ preventScroll: true });
+            });
+        }
+    </script>
 </body>
 </html>

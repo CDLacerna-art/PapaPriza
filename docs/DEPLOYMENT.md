@@ -4,7 +4,7 @@
 - Docker Desktop (Windows/Mac) or Docker Engine + Compose plugin (Linux)
 
 ## First run
-1. Copy `.env.docker.example` to `.env.docker`.
+1. Copy `env.docker.example` to `.env.docker`.
 2. Generate an app key and paste it in `APP_KEY`:
    `php artisan key:generate --show`
 3. Change `DB_PASSWORD`, `DB_ROOT_PASSWORD`, and `ADMIN_EMAIL`.
@@ -12,7 +12,7 @@
    `docker compose up -d --build`
 5. Open http://localhost:8080
 
-Migrations run automatically on start (`RUN_MIGRATIONS=true`).
+The container entrypoint and Docker Compose startup do not run database migrations. Review the pending migrations and target database first; run any required migrations only as a separate, explicitly reviewed and authorized operation. This guide does not assert that production migrations have been executed or verified.
 
 ## Useful commands
 | Task | Command |

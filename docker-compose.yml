@@ -7,7 +7,6 @@ services:
     env_file: .env.docker
     environment:
       DB_HOST: db
-      RUN_MIGRATIONS: "true" # runs php artisan migrate --force on start
     depends_on:
       db:
         condition: service_healthy

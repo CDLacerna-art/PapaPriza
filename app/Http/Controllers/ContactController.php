@@ -18,9 +18,9 @@ class ContactController extends Controller
             'message' => ['required', 'string', 'max:1000'],
         ]);
 
-        // Return to the contact page with a success message
+        // Return to the contact page with the demonstration disclosure.
         return redirect()
             ->route('contact.show')
-            ->with('success', 'Thank you, ' . e($request->input('name')) . '! Your message has been received. We will get back to you soon.');
+            ->with('contact_demo_disclosure', true);
     }
 }
